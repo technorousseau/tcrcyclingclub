@@ -14,5 +14,6 @@
  "/panier/": "/",
  "/commande/": "/",
  "/mon-compte/": "/",
- "/commanditaires/": "/a-propos/"
+ "/commanditaires/": "/a-propos/",
+ "/videos/": "/articles/"
 }
