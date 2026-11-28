@@ -12,6 +12,9 @@ export default defineConfig({
   site: 'https://tcrcyclingclub.com',
   trailingSlash: 'always',
   output: 'static',
+  // Derrière Caddy : faire confiance à X-Forwarded-Proto/Host pour ce domaine seulement.
+  // Sans ça, Astro voit http://localhost et refuse les formulaires (contrôle d'origine) et Keystatic construit de mauvaises URL.
+  security: { allowedDomains: [{ hostname: 'tcrcyclingclub.com', protocol: 'https' }] },
   adapter: node({ mode: 'standalone' }),
   integrations: [
     markdoc(),
