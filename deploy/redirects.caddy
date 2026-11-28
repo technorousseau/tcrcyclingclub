@@ -27,3 +27,4 @@ redir /panier/ / permanent
 redir /commande/ / permanent
 redir /mon-compte/ / permanent
 redir /commanditaires/ /a-propos/ permanent
+redir /videos/ /articles/ permanent

@@ -11,8 +11,7 @@ const all = await getArticles();
 const trajets = all.filter((a) => a.data.trajet);
 const featured = trajets.find((a) => a.data.featured) ?? trajets[0];
 const fs = featured ? readGpx(featured.data.trajet!.gpx) : null;
-const articles = all.filter((a) => !a.data.trajet).slice(0, 4);
-const video = all.find((a) => a.data.videos.length);
+const articles = all.filter((a) => !a.data.trajet).slice(0, 6);
 const portraits = all.filter((a) => a.data.category === 'portraits').slice(0, 3);
 ---
 <Base>
@@ -46,20 +45,9 @@ const portraits = all.filter((a) => a.data.category === 'portraits').slice(0, 3)
   </section>
 
   <section class="split">
-    <div class="wrap split-in">
-      <div>
-        <div class="section-head"><h2>Articles</h2><a href="/articles/">Tous →</a></div>
-        {articles.map((a) => <ArticleCard a={a} layout="row" />)}
-      </div>
-      {video && (
-        <div>
-          <div class="section-head"><h2>Vidéos</h2><a href="/videos/">Toutes →</a></div>
-          <a class="video" href={`/${video.id}/`}>
-            <img src={`https://i.ytimg.com/vi/${video.data.videos[0]}/hqdefault.jpg`} alt="" loading="lazy" referrerpolicy="no-referrer" />
-            <span class="play"><i aria-hidden="true">▶</i>{video.data.title}</span>
-          </a>
-        </div>
-      )}
+    <div class="wrap">
+      <div class="section-head"><h2>Articles</h2><a href="/articles/">Tous →</a></div>
+      <div class="split-in">{articles.map((a) => <ArticleCard a={a} layout="row" />)}</div>
     </div>
   </section>
 
@@ -88,11 +76,7 @@ const portraits = all.filter((a) => a.data.category === 'portraits').slice(0, 3)
   .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .pic :global(.prof) { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 90px; }
   .split { background: var(--paper); border-block: 1px solid var(--fog); padding-block: 48px; }
-  .split-in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-  .video { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: var(--radius); overflow: hidden; background: var(--pine); }
-  .video img { width: 100%; height: 100%; object-fit: cover; }
-  .play { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 12px; align-items: center; color: #fff; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
-  .play i { width: 48px; height: 48px; flex: 0 0 auto; border-radius: 50%; background: var(--bib); display: grid; place-items: center; font-style: normal; text-shadow: none; }
+  .split-in { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
   .quotes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
   .quotes blockquote { margin: 0; border-left: 3px solid var(--bib); padding-left: 16px; }
   .quotes a { font: italic 400 23px/1.3 var(--f-quote); text-decoration: none; }
