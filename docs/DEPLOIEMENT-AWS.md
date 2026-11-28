@@ -1,9 +1,9 @@
 # Déploiement sur AWS
 
-Architecture : un serveur EC2 au Canada qui fait tourner Docker Compose (Caddy pour le HTTPS, le site Astro, Umami pour les stats). GitHub Actions construit l'image à chaque push sur `main` et met le serveur à jour par SSH.
+Architecture : un serveur EC2 au Canada qui fait tourner Docker Compose (Caddy pour le HTTPS, le site Astro, Umami pour les stats). GitHub Actions construit l'image à chaque push sur `main` et met le serveur à jour par **AWS Systems Manager** : aucun SSH, aucun port 22 ouvert, tout se gère depuis la console AWS.
 
 ```
-push sur main ─▶ GitHub Actions ─▶ image Docker sur ghcr.io ─▶ SSH ─▶ EC2 : git pull + docker compose pull/up
+push sur main ─▶ GitHub Actions ─▶ image Docker sur ghcr.io ─▶ SSM (OIDC) ─▶ EC2 : git pull + docker compose pull/up
 Keystatic (/keystatic) ─▶ commit dans GitHub ─┘
 ```
 
@@ -15,8 +15,9 @@ Keystatic (/keystatic) ─▶ commit dans GitHub ─┘
 | Instance | **t3.small** (2 vCPU, 2 Go), Ubuntu Server 24.04 LTS x86_64 | Assez pour le site + Umami + Postgres. t3.micro suffit sans Umami |
 | Disque | gp3, **30 Go**, chiffré | Images Docker, journaux, base Umami |
 | Adresse IP | **Elastic IP** associée à l'instance | L'IP ne change pas au redémarrage |
-| Groupe de sécurité | Entrant : 80/tcp et 443/tcp (0.0.0.0/0 et ::/0), 443/udp (HTTP/3), **22/tcp seulement depuis ton IP** + les plages GitHub Actions *ou* voir l'option SSM plus bas | |
-| Rôle IAM de l'instance | `AmazonSSMManagedInstanceCore` | Accès console sans SSH (Session Manager) |
+| Groupe de sécurité | Entrant : 80/tcp et 443/tcp (0.0.0.0/0 et ::/0), 443/udp (HTTP/3). **Aucun port 22** | Accès par Session Manager |
+| Rôle IAM de l'instance | `AmazonSSMManagedInstanceCore` | Terminal dans la console (EC2 > Connect > Session Manager) et déploiement automatique |
+| Paire de clés | « Proceed without a key pair » | Inutile avec Session Manager |
 | Sauvegardes | Data Lifecycle Manager : instantané EBS quotidien, conservé 7 jours | Restauration complète en quelques minutes |
 | Alarme | CloudWatch : `StatusCheckFailed` → récupération automatique de l'instance + courriel | |
 | Budget | AWS Budgets : alerte à 25 $/mois | Coût prévu : environ 18-22 $ US/mois (t3.small + EBS + IP) |
@@ -33,7 +34,10 @@ Pour la délivrabilité de l'infolettre, ajoute aussi les enregistrements d'auth
 
 ## 2. Préparer le serveur (une seule fois)
 
+Dans la console : EC2 > ton instance > **Connect** > onglet **Session Manager** > Connect. Puis :
+
 ```bash
+sudo -iu ubuntu   # Session Manager ouvre en ssm-user
 # Docker + plugin compose
 sudo apt update && sudo apt -y upgrade
 curl -fsSL https://get.docker.com | sudo sh
@@ -61,21 +65,30 @@ Caddy obtient les certificats HTTPS tout seul dès que le DNS pointe sur le serv
 
 ## 3. Synchroniser GitHub et le serveur (push = mise en ligne)
 
-1. Crée une paire de clés pour GitHub Actions et autorise-la sur le serveur :
-   ```bash
-   ssh-keygen -t ed25519 -f gha_deploy -N '' -C github-actions
-   ssh ubuntu@<IP> 'cat >> ~/.ssh/authorized_keys' < gha_deploy.pub
-   ssh-keyscan <IP>    # sortie à mettre dans EC2_KNOWN_HOSTS
-   ```
-2. Dans GitHub > Settings > Environments, crée l'environnement **production** avec ces secrets :
-   - `EC2_HOST` : l'Elastic IP ou `tcrcyclingclub.com`
-   - `EC2_USER` : `ubuntu`
-   - `EC2_SSH_KEY` : le contenu de `gha_deploy` (clé privée)
-   - `EC2_KNOWN_HOSTS` : la sortie de `ssh-keyscan`
-3. Dans Settings > Variables, ajoute `KEYSTATIC_GITHUB_APP_SLUG` (étape 4).
-4. Chaque push sur `main` lance `.github/workflows/deploy.yml` : build de l'image, envoi sur ghcr.io, puis sur le serveur `git pull`, `docker compose pull web`, `up -d` et rechargement de Caddy (redirections à jour). Tu peux aussi le relancer à la main (Actions > Run workflow).
+Tout se fait dans la console AWS, une seule fois.
 
-**Option sans port 22 ouvert** : remplacer l'étape SSH par AWS Systems Manager (`aws ssm send-command`) avec un rôle IAM assumé par OIDC GitHub. Plus sûr, un peu plus de configuration ; je peux le faire si tu préfères.
+1. **IAM > Identity providers > Add provider** : type *OpenID Connect*, URL `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
+2. **IAM > Roles > Create role** : *Web identity*, fournisseur ci-dessus, audience `sts.amazonaws.com`, organisation GitHub `technorousseau`, dépôt `tcrcyclingclub`, environnement `production`. Nomme-le `tcr-github-deploy`. Ajoute cette politique en ligne (remplace la région, le compte et l'ID d'instance) :
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       { "Effect": "Allow", "Action": "ssm:SendCommand",
+         "Resource": [
+           "arn:aws:ec2:ca-central-1:<COMPTE>:instance/<ID_INSTANCE>",
+           "arn:aws:ssm:ca-central-1::document/AWS-RunShellScript"
+         ] },
+       { "Effect": "Allow", "Action": ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"], "Resource": "*" }
+     ]
+   }
+   ```
+   Vérifie que la relation d'approbation contient bien `"token.actions.githubusercontent.com:sub": "repo:technorousseau/tcrcyclingclub:environment:production"`.
+3. **GitHub > Settings > Environments** : crée l'environnement **production**, puis dans ses variables :
+   - `AWS_DEPLOY_ROLE_ARN` : l'ARN du rôle `tcr-github-deploy`
+   - `EC2_INSTANCE_ID` : l'ID de l'instance (`i-…`)
+4. **GitHub > Settings > Variables** (niveau dépôt) : `KEYSTATIC_GITHUB_APP_SLUG` (étape 4) et `UMAMI_WEBSITE_ID` (étape 5).
+
+Chaque push sur `main` lance `.github/workflows/deploy.yml` : build de l'image, envoi sur ghcr.io, puis commande SSM sur le serveur (`git pull`, `docker compose pull web`, `up -d`, rechargement de Caddy). Le résultat est visible dans GitHub Actions et dans la console AWS (Systems Manager > Run Command). Aucun secret AWS n'est stocké dans GitHub.
 
 ## 4. Keystatic (édition en ligne)
 
