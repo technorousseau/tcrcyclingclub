@@ -79,6 +79,7 @@ export default config({
         title: fields.slug({ name: { label: 'Titre' } }),
         description: fields.text({ label: 'Description', multiline: true }),
         date: fields.date({ label: 'Date' }),
+        updated: fields.date({ label: 'Dernière mise à jour' }),
         numero: fields.integer({ label: 'Numéro' }),
         content: contenu(),
       },
@@ -91,6 +92,8 @@ export default config({
       schema: {
         title: fields.slug({ name: { label: 'Titre' } }),
         description: fields.text({ label: 'Description', multiline: true }),
+        date: fields.date({ label: 'Date de création' }),
+        updated: fields.date({ label: 'Dernière mise à jour' }),
         content: contenu(),
       },
     }),

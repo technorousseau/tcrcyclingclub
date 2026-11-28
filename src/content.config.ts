@@ -44,8 +44,6 @@ const articles = defineCollection({
     faq: z.array(z.object({ q: z.string(), r: z.string() })).default([]),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),
-    legacyCategories: z.array(z.string()).default([]),
-    wpId: z.number().optional(),
   }),
 });
 
@@ -57,7 +55,6 @@ const hebdos = defineCollection({
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),
     numero: z.number(),
-    wpId: z.number().optional(),
   }),
 });
 
@@ -68,7 +65,6 @@ const pages = defineCollection({
     description: z.string(),
     date: z.coerce.date().optional(),
     updated: z.coerce.date().optional(),
-    wpId: z.number().optional(),
   }),
 });
 
