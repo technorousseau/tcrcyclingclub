@@ -42,18 +42,16 @@ sudo usermod -aG docker ubuntu && newgrp docker
 # Mises à jour de sécurité automatiques
 sudo apt -y install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
 
-# Code (clé de déploiement en lecture seule)
-ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N ''
-cat ~/.ssh/github_deploy.pub   # à ajouter dans GitHub > Settings > Deploy keys (lecture seule)
-printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n' >> ~/.ssh/config
+# Code (dépôt public : HTTPS, aucune clé nécessaire)
 sudo mkdir -p /opt/tcr && sudo chown ubuntu: /opt/tcr
-git clone git@github.com:technorousseau/tcrcyclingclub.git /opt/tcr
+git clone https://github.com/technorousseau/tcrcyclingclub.git /opt/tcr
 
 # Secrets
 cp /opt/tcr/deploy/.env.example /opt/tcr/deploy/.env && chmod 600 /opt/tcr/deploy/.env
 nano /opt/tcr/deploy/.env     # Mailchimp, Keystatic, Umami (openssl rand -hex 32 pour les secrets)
 
-# Si le dépôt est privé, l'image l'est aussi : jeton GitHub (scope read:packages)
+# L'image ghcr.io est privée par défaut : rends le paquet public (GitHub > Packages > Package settings)
+# ou connecte le serveur avec un jeton GitHub (scope read:packages)
 echo "<jeton>" | docker login ghcr.io -u technorousseau --password-stdin
 
 cd /opt/tcr/deploy && docker compose up -d
