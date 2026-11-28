@@ -51,6 +51,7 @@ if (kind !== 'page') {
   ] });
 }
 const kicker = isArticle ? (d.trajet ? `Trajet · ${DISCIPLINES[d.trajet.discipline as keyof typeof DISCIPLINES]}` : CATEGORIES[d.category as keyof typeof CATEGORIES]) : kind === 'hebdo' ? `Hebdo TCR · N° ${d.numero}` : 'TCR Cycling Club';
+import Share from '../components/Share.astro';
 ---
 <Base title={d.title} description={d.description} image={d.cover} type={kind === 'page' ? 'website' : 'article'} jsonld={ld} published={d.date} modified={d.updated}>
   <article>
@@ -101,6 +102,7 @@ const kicker = isArticle ? (d.trajet ? `Trajet · ${DISCIPLINES[d.trajet.discipl
       {d.faq?.length > 0 && (
         <section class="prose faq"><h2>Questions fréquentes</h2>{d.faq.map((f: any) => <details><summary>{f.q}</summary><p>{f.r}</p></details>)}</section>
       )}
+      {kind !== 'page' && <Share url={url} title={d.title} />}
     </div>
   </article>
 

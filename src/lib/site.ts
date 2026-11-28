@@ -5,14 +5,14 @@ export const SITE = {
   motto: 'Tissé serré',
   url: 'https://tcrcyclingclub.com',
   description:
-    'Le magazine du TCR Cycling Club : trajets route, gravel, montagne et fat bike au Québec, portraits passion, santé du cycliste et vidéos.',
+    'Le magazine du TCR Cycling Club : trajets route, gravel, montagne et fat bike au Québec, portraits passion, santé du cycliste.',
   locale: 'fr_CA',
   privacyEmail: 'confidentialite@tcrcyclingclub.com',
   privacyOfficer: 'Martin Rousseau',
   youtube: '',
   strava: '',
-  instagram: '',
-  facebook: '',
+  instagram: 'https://www.instagram.com/tcrcyclingclub',
+  facebook: 'https://www.facebook.com/tcrcyclingclub',
 };
 
 export type Article = CollectionEntry<'articles'>;
