@@ -1,0 +1,41 @@
+# Stack de production — /opt/tcr/deploy sur le serveur EC2.
+services:
+  web:
+    image: ghcr.io/technorousseau/tcrcyclingclub:latest
+    restart: unless-stopped
+    env_file: .env
+    expose: ["4321"]
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./redirects.caddy:/etc/caddy/redirects.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web, umami]
+
+  umami:
+    image: ghcr.io/umami-software/umami:postgresql-latest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@umami-db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET}
+      DISABLE_TELEMETRY: 1
+    depends_on: [umami-db]
+
+  umami-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD}
+    volumes: [umami_db:/var/lib/postgresql/data]
+
+volumes:
+  caddy_data:
+  caddy_config:
+  umami_db:

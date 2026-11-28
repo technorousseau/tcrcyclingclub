@@ -1,0 +1,33 @@
+---
+import Newsletter from './Newsletter.astro';
+import { SITE } from '../lib/site';
+const year = new Date().getFullYear();
+---
+<div id="infolettre"><Newsletter source="pied-de-page" /></div>
+<footer class="ftr">
+  <div class="wrap in">
+    <div class="brand">
+      <img src="/img/logo.svg" alt="" width="44" height="44" />
+      <div><strong>TCR Cycling Club</strong><em>Tissé serré</em></div>
+    </div>
+    <nav aria-label="Pied de page" class="mono">
+      <a href="/trajets/">Trajets</a><a href="/articles/">Articles</a><a href="/videos/">Vidéos</a><a href="/hebdos/">Hebdos</a><a href="/a-propos/">À propos</a><a href="/rss.xml">RSS</a>
+    </nav>
+    <p class="legal mono">
+      © {year} TCR Cycling Club · <a href="/confidentialite/">Confidentialité (Loi 25 / RGPD)</a> · Responsable de la protection des renseignements personnels : {SITE.privacyOfficer}, <span>{SITE.privacyEmail}</span>
+    </p>
+  </div>
+</footer>
+<style>
+  .ftr { background: var(--ink); color: var(--snow); padding-block: 32px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .in { display: grid; grid-template-columns: auto 1fr; gap: 20px 32px; align-items: center; }
+  .brand { display: flex; gap: 12px; align-items: center; }
+  .brand img { filter: invert(1); }
+  .brand div { display: flex; flex-direction: column; font-family: var(--f-display); font-size: 18px; }
+  .brand em { font: italic 400 15px var(--f-quote); color: var(--peach); }
+  nav { display: flex; gap: 18px; flex-wrap: wrap; justify-content: flex-end; font-size: 13px; }
+  nav a, .legal a { color: var(--snow); text-decoration: none; opacity: .85; }
+  nav a:hover, .legal a:hover { opacity: 1; color: var(--peach); }
+  .legal { grid-column: 1 / -1; margin: 0; font-size: 12px; opacity: .7; border-top: 1px solid rgba(246,248,245,.15); padding-top: 16px; }
+  @media (max-width: 700px) { .in { grid-template-columns: 1fr; } nav { justify-content: flex-start; } }
+</style>

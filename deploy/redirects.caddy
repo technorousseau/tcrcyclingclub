@@ -1,0 +1,29 @@
+# Fichier généré par scripts/caddy-redirects.mjs — ne pas modifier à la main.
+# Anciennes URL d'articles WordPress : /2021/04/mon-article/ -> /mon-article/
+@wpPost path_regexp wppost ^/\d{4}/\d{2}/([^/]+)/?$
+redir @wpPost /{re.wppost.1}/ permanent
+# Anciennes images : /wp-content/uploads/... -> /uploads/...
+@wpUploads path_regexp wpup ^/wp-content/uploads/(.+)$
+redir @wpUploads /uploads/{re.wpup.1} permanent
+# Catégories, étiquettes et flux WordPress
+redir /category/* /articles/ permanent
+redir /tag/* /articles/ permanent
+redir /feed/ /rss.xml permanent
+redir /wp-admin* / permanent
+redir /wp-login.php / permanent
+redir /membres/ /le-club/ permanent
+redir /tcr-cycling-club-cest-quoi-au-juste-a-propos/ /a-propos/ permanent
+redir /tcr-cycling-club-magazine/ / permanent
+redir /tcr-cycling-club-hebdo/ /hebdos/ permanent
+redir /tcr-cycling-club-contactez-nous/ /a-propos/ permanent
+redir /tcr-cycling-club-publications/ /articles/ permanent
+redir /articles-tcr/ /articles/ permanent
+redir /sante/ /categorie/sante/ permanent
+redir /chroniques-attiliennes/ /categorie/chroniques/ permanent
+redir /tcr-cycling-club-evenements/ /trajets/ permanent
+redir /privacy-policy/ /confidentialite/ permanent
+redir /boutique-en-ligne-du-magazine-tcr/ / permanent
+redir /panier/ / permanent
+redir /commande/ / permanent
+redir /mon-compte/ / permanent
+redir /commanditaires/ /a-propos/ permanent

@@ -1,0 +1,38 @@
+{
+  "name": "tcrcyclingclub",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/caddy-redirects.mjs && astro build && pagefind --site dist/client",
+    "preview": "node ./dist/server/entry.mjs",
+    "check": "astro check",
+    "ai:orthographe": "node scripts/ai/orthographe.mjs",
+    "ai:seo": "node scripts/ai/seo.mjs"
+  },
+  "dependencies": {
+    "@astrojs/markdoc": "^2.1.5",
+    "@astrojs/node": "^11.1.14",
+    "@astrojs/react": "^7.1.9",
+    "@astrojs/rss": "^4.0.19",
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/inter-tight": "^5.3.0",
+    "@fontsource/anton": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/newsreader": "^5.3.0",
+    "@keystatic/astro": "^6.0.0",
+    "@keystatic/core": "^0.6.10",
+    "astro": "^7.4.12",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "pagefind": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

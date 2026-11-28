@@ -1,0 +1,18 @@
+---
+import Listing from '../../components/Listing.astro';
+import { getArticles } from '../../lib/site';
+import { CATEGORIES } from '../../content.config';
+export function getStaticPaths() {
+  return Object.keys(CATEGORIES).map((cat) => ({ params: { cat } }));
+}
+const { cat } = Astro.params as { cat: keyof typeof CATEGORIES };
+const items = await getArticles((a) => a.data.category === cat);
+const intro: Record<string, string> = {
+  trajets: 'Les sorties du TCR avec trace GPX, distance et dénivelé.',
+  portraits: 'Des passionnés de vélo, des clubs et des entreprises qui vivent vélo.',
+  sante: 'La série santé du TCR : physiologie, prévention et équilibre du cycliste.',
+  'fat-bike': "Le fat bike au Québec : sentiers, sorties et saisons d'hiver.",
+  chroniques: 'Chroniques, aventures et coulisses du TCR Cycling Club.',
+};
+---
+<Listing title={CATEGORIES[cat]} description={intro[cat]} items={items} current={cat} />

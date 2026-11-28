@@ -1,0 +1,101 @@
+---
+import Base from '../layouts/Base.astro';
+import RouteCard from '../components/RouteCard.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import Profile from '../components/Profile.astro';
+import { getArticles, fmtNum } from '../lib/site';
+import { readGpx } from '../lib/gpx';
+import { DISCIPLINES } from '../content.config';
+
+const all = await getArticles();
+const trajets = all.filter((a) => a.data.trajet);
+const featured = trajets.find((a) => a.data.featured) ?? trajets[0];
+const fs = featured ? readGpx(featured.data.trajet!.gpx) : null;
+const articles = all.filter((a) => !a.data.trajet).slice(0, 4);
+const video = all.find((a) => a.data.videos.length);
+const portraits = all.filter((a) => a.data.category === 'portraits').slice(0, 3);
+---
+<Base>
+  {featured && (
+    <section class="hero">
+      <div class="txt">
+        <svg class="topo" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          {Array.from({ length: 14 }, (_, k) => {
+            const r0 = 20 + k * 22;
+            const d = Array.from({ length: 65 }, (_, a) => { const t = (a / 64) * Math.PI * 2; const w = 1 + 0.18 * Math.sin(t * 3 + k * 0.6) + 0.08 * Math.sin(t * 7 + k); return `${a ? 'L' : 'M'}${(260 + Math.cos(t) * r0 * w * 1.2).toFixed(1)} ${(160 + Math.sin(t) * r0 * w).toFixed(1)}`; }).join('') + 'Z';
+            return <path d={d} />;
+          })}
+        </svg>
+        <div class="top">
+          <div class="kicker">Sortie à faire · {DISCIPLINES[featured.data.trajet!.discipline]}</div>
+          <h1><a href={`/${featured.id}/`}>{featured.data.title}</a></h1>
+          <p>{featured.data.description}</p>
+        </div>
+        {fs && <dl class="stats mono"><div><dt>Distance</dt><dd>{fmtNum(fs.distanceKm)} km</dd></div><div><dt>D+</dt><dd>{fmtNum(fs.gainM)} m</dd></div><div><dt>Alt. max</dt><dd>{fmtNum(fs.maxEle)} m</dd></div></dl>}
+      </div>
+      <a class="pic" href={`/${featured.id}/`} aria-hidden="true" tabindex="-1">
+        {featured.data.cover && <img src={featured.data.cover} alt="" fetchpriority="high" />}
+        {fs && <Profile profile={fs.profile} w={600} h={90} fill="rgba(29,68,52,.85)" stroke="var(--bib)" class="prof" />}
+      </a>
+    </section>
+  )}
+
+  <section class="wrap section">
+    <div class="section-head"><h2>Trajets du club</h2><a href="/trajets/">Voir les {trajets.length} trajets →</a></div>
+    <div class="grid-3">{trajets.filter((a) => a !== featured).slice(0, 3).map((a) => <RouteCard a={a} />)}</div>
+  </section>
+
+  <section class="split">
+    <div class="wrap split-in">
+      <div>
+        <div class="section-head"><h2>Articles</h2><a href="/articles/">Tous →</a></div>
+        {articles.map((a) => <ArticleCard a={a} layout="row" />)}
+      </div>
+      {video && (
+        <div>
+          <div class="section-head"><h2>Vidéos</h2><a href="/videos/">Toutes →</a></div>
+          <a class="video" href={`/${video.id}/`}>
+            <img src={`https://i.ytimg.com/vi/${video.data.videos[0]}/hqdefault.jpg`} alt="" loading="lazy" referrerpolicy="no-referrer" />
+            <span class="play"><i aria-hidden="true">▶</i>{video.data.title}</span>
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+
+  {portraits.length > 0 && (
+    <section class="wrap section">
+      <div class="section-head"><h2>Portraits passion</h2><a href="/categorie/portraits/">Tous les portraits →</a></div>
+      <div class="quotes">{portraits.map((a) => <blockquote><a href={`/${a.id}/`}>{a.data.title}</a><cite class="mono">{a.data.description.split('.')[0].slice(0, 80)}</cite></blockquote>)}</div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; min-height: 460px; }
+  .txt { position: relative; overflow: hidden; background: var(--pine); color: var(--snow); padding: 52px max(20px, env(safe-area-inset-left, 0px)) 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
+  .topo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .16; fill: none; stroke: var(--snow); stroke-width: 1.2; pointer-events: none; }
+  .top, .stats { position: relative; max-width: 620px; }
+  .kicker { color: var(--peach); }
+  h1 { font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-height: .98; letter-spacing: -0.03em; margin: 10px 0 14px; }
+  h1 a { text-decoration: none; color: inherit; }
+  .top p { margin: 0; opacity: .85; max-width: 52ch; }
+  .stats { display: flex; gap: 30px; margin: 0; flex-wrap: wrap; }
+  .stats div { display: flex; flex-direction: column-reverse; }
+  .stats dt { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+  .stats dd { margin: 0; font-size: 28px; font-weight: 500; }
+  .pic { position: relative; min-height: 300px; display: block; background: var(--fog); }
+  .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pic :global(.prof) { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 90px; }
+  .split { background: var(--paper); border-block: 1px solid var(--fog); padding-block: 48px; }
+  .split-in { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .video { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: var(--radius); overflow: hidden; background: var(--pine); }
+  .video img { width: 100%; height: 100%; object-fit: cover; }
+  .play { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 12px; align-items: center; color: #fff; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .play i { width: 48px; height: 48px; flex: 0 0 auto; border-radius: 50%; background: var(--bib); display: grid; place-items: center; font-style: normal; text-shadow: none; }
+  .quotes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .quotes blockquote { margin: 0; border-left: 3px solid var(--bib); padding-left: 16px; }
+  .quotes a { font: italic 400 23px/1.3 var(--f-quote); text-decoration: none; }
+  .quotes cite { display: block; font-style: normal; font-size: 12px; color: var(--ink-soft); margin-top: 10px; }
+  @media (max-width: 860px) { .hero, .split-in, .quotes { grid-template-columns: 1fr; } }
+</style>

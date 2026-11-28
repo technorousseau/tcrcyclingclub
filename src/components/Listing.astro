@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleCard from './ArticleCard.astro';
+import type { Article } from '../lib/site';
+import { CATEGORIES } from '../content.config';
+interface Props { title: string; kicker?: string; description: string; items: Article[]; current?: string }
+const { title, kicker = 'Le magazine', description, items, current } = Astro.props;
+---
+<Base title={title} description={description}>
+  <section class="wrap section">
+    <p class="kicker">{kicker}</p>
+    <h1 class="pt">{title}</h1>
+    <nav class="cats mono" aria-label="Catégories">
+      <a href="/articles/" aria-current={!current ? 'page' : undefined}>Tout</a>
+      {Object.entries(CATEGORIES).map(([k, v]) => <a href={`/categorie/${k}/`} aria-current={current === k ? 'page' : undefined}>{v}</a>)}
+    </nav>
+    <div class="grid-3">{items.map((a) => <ArticleCard a={a} />)}</div>
+  </section>
+</Base>
+<style>
+  .pt { font-size: clamp(36px, 5vw, 56px); font-weight: 800; margin: 6px 0 16px; }
+  .cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; font-size: 13px; }
+  .cats a { border: 1px solid var(--fog); background: var(--paper); border-radius: 999px; padding: 6px 14px; text-decoration: none; }
+  .cats a[aria-current] { background: var(--ink); color: var(--snow); border-color: var(--ink); }
+</style>

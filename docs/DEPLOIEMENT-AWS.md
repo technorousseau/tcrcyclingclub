@@ -1,0 +1,93 @@
+# Déploiement sur AWS
+
+Architecture : un serveur EC2 au Canada qui fait tourner Docker Compose (Caddy pour le HTTPS, le site Astro, Umami pour les stats). GitHub Actions construit l'image à chaque push sur `main` et met le serveur à jour par SSH.
+
+```
+push sur main ─▶ GitHub Actions ─▶ image Docker sur ghcr.io ─▶ SSH ─▶ EC2 : git pull + docker compose pull/up
+Keystatic (/keystatic) ─▶ commit dans GitHub ─┘
+```
+
+## 1. Réglages AWS
+
+| Élément | Réglage recommandé | Pourquoi |
+|---|---|---|
+| Région | **ca-central-1 (Montréal)** | Données au Canada (Loi 25), faible latence au Québec |
+| Instance | **t3.small** (2 vCPU, 2 Go), Ubuntu Server 24.04 LTS x86_64 | Assez pour le site + Umami + Postgres. t3.micro suffit sans Umami |
+| Disque | gp3, **30 Go**, chiffré | Images Docker, journaux, base Umami |
+| Adresse IP | **Elastic IP** associée à l'instance | L'IP ne change pas au redémarrage |
+| Groupe de sécurité | Entrant : 80/tcp et 443/tcp (0.0.0.0/0 et ::/0), 443/udp (HTTP/3), **22/tcp seulement depuis ton IP** + les plages GitHub Actions *ou* voir l'option SSM plus bas | |
+| Rôle IAM de l'instance | `AmazonSSMManagedInstanceCore` | Accès console sans SSH (Session Manager) |
+| Sauvegardes | Data Lifecycle Manager : instantané EBS quotidien, conservé 7 jours | Restauration complète en quelques minutes |
+| Alarme | CloudWatch : `StatusCheckFailed` → récupération automatique de l'instance + courriel | |
+| Budget | AWS Budgets : alerte à 25 $/mois | Coût prévu : environ 18-22 $ US/mois (t3.small + EBS + IP) |
+
+### DNS (Route 53 ou ton registraire)
+
+| Enregistrement | Type | Valeur |
+|---|---|---|
+| `tcrcyclingclub.com` | A | Elastic IP |
+| `www.tcrcyclingclub.com` | A ou CNAME | Elastic IP / `tcrcyclingclub.com` |
+| `stats.tcrcyclingclub.com` | A | Elastic IP |
+
+Pour la délivrabilité de l'infolettre, ajoute aussi les enregistrements d'authentification de domaine que Mailchimp fournit (Website > Domains > Authenticate : CNAME DKIM) et un DMARC : `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:ton-courriel`.
+
+## 2. Préparer le serveur (une seule fois)
+
+```bash
+# Docker + plugin compose
+sudo apt update && sudo apt -y upgrade
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker ubuntu && newgrp docker
+
+# Mises à jour de sécurité automatiques
+sudo apt -y install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
+
+# Code (clé de déploiement en lecture seule)
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N ''
+cat ~/.ssh/github_deploy.pub   # à ajouter dans GitHub > Settings > Deploy keys (lecture seule)
+printf 'Host github.com\n  IdentityFile ~/.ssh/github_deploy\n' >> ~/.ssh/config
+sudo mkdir -p /opt/tcr && sudo chown ubuntu: /opt/tcr
+git clone git@github.com:technorousseau/tcrcyclingclub.git /opt/tcr
+
+# Secrets
+cp /opt/tcr/deploy/.env.example /opt/tcr/deploy/.env && chmod 600 /opt/tcr/deploy/.env
+nano /opt/tcr/deploy/.env     # Mailchimp, Keystatic, Umami (openssl rand -hex 32 pour les secrets)
+
+# Si le dépôt est privé, l'image l'est aussi : jeton GitHub (scope read:packages)
+echo "<jeton>" | docker login ghcr.io -u technorousseau --password-stdin
+
+cd /opt/tcr/deploy && docker compose up -d
+```
+
+Caddy obtient les certificats HTTPS tout seul dès que le DNS pointe sur le serveur.
+
+## 3. Synchroniser GitHub et le serveur (push = mise en ligne)
+
+1. Crée une paire de clés pour GitHub Actions et autorise-la sur le serveur :
+   ```bash
+   ssh-keygen -t ed25519 -f gha_deploy -N '' -C github-actions
+   ssh ubuntu@<IP> 'cat >> ~/.ssh/authorized_keys' < gha_deploy.pub
+   ssh-keyscan <IP>    # sortie à mettre dans EC2_KNOWN_HOSTS
+   ```
+2. Dans GitHub > Settings > Environments, crée l'environnement **production** avec ces secrets :
+   - `EC2_HOST` : l'Elastic IP ou `tcrcyclingclub.com`
+   - `EC2_USER` : `ubuntu`
+   - `EC2_SSH_KEY` : le contenu de `gha_deploy` (clé privée)
+   - `EC2_KNOWN_HOSTS` : la sortie de `ssh-keyscan`
+3. Dans Settings > Variables, ajoute `KEYSTATIC_GITHUB_APP_SLUG` (étape 4).
+4. Chaque push sur `main` lance `.github/workflows/deploy.yml` : build de l'image, envoi sur ghcr.io, puis sur le serveur `git pull`, `docker compose pull web`, `up -d` et rechargement de Caddy (redirections à jour). Tu peux aussi le relancer à la main (Actions > Run workflow).
+
+**Option sans port 22 ouvert** : remplacer l'étape SSH par AWS Systems Manager (`aws ssm send-command`) avec un rôle IAM assumé par OIDC GitHub. Plus sûr, un peu plus de configuration ; je peux le faire si tu préfères.
+
+## 4. Keystatic (édition en ligne)
+
+1. En local : `npm run dev`, puis ouvre http://127.0.0.1:4321/keystatic avec `PUBLIC_KEYSTATIC_STORAGE=github` dans `.env`. L'assistant crée l'application GitHub et écrit `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`, `KEYSTATIC_SECRET` et `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` dans `.env`.
+2. Dans l'application GitHub créée, ajoute l'URL de rappel `https://tcrcyclingclub.com/api/keystatic/github/oauth/callback`.
+3. Copie les trois secrets dans `/opt/tcr/deploy/.env` sur le serveur et le slug dans la variable GitHub `KEYSTATIC_GITHUB_APP_SLUG`.
+4. Ensuite, https://tcrcyclingclub.com/keystatic : chaque sauvegarde est un commit sur GitHub, qui redéploie le site.
+
+## 5. Mailchimp
+
+- Audience > Settings > Audience name and defaults : récupère l'**Audience ID**, active **double opt-in** et ajoute l'adresse postale du club (exigée par la LCAP).
+- Profile > Extras > API keys : crée une **nouvelle** clé (révoque l'ancienne, elle traînait en clair dans l'archive WordPress).
+- Importe `abonnes-newsletter-ancien-site.csv` dans l'audience avec le statut **non abonné / à reconfirmer**, puis envoie la campagne de réengagement avec le template `email/infolettre-mailchimp.html`.

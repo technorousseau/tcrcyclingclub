@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../lib/site';
+const maj = '28 novembre 2026';
+---
+<Base title="Politique de confidentialité" description="Comment le TCR Cycling Club protège tes renseignements personnels, conformément à la Loi 25 (Québec) et au RGPD.">
+  <article class="wrap section prose">
+    <p class="kicker">Loi 25 · RGPD · LCAP</p>
+    <h1>Politique de confidentialité</h1>
+    <p><em>Dernière mise à jour : {maj}</em></p>
+
+    <h2>En bref</h2>
+    <ul>
+      <li>On recueille le minimum : ton courriel si tu t'abonnes à l'infolettre. Rien d'autre.</li>
+      <li>Aucun cookie publicitaire, aucun pixel Facebook, aucun Google Analytics.</li>
+      <li>Les vidéos YouTube ne se chargent que si tu cliques dessus.</li>
+      <li>Tu peux te désabonner en un clic et demander l'accès ou la suppression de tes données en tout temps.</li>
+    </ul>
+
+    <h2>Responsable de la protection des renseignements personnels</h2>
+    <p>{SITE.privacyOfficer}, TCR Cycling Club. Courriel : <strong>{SITE.privacyEmail}</strong>. Il répond à toute demande dans un délai de 30 jours.</p>
+
+    <h2>Quels renseignements et pourquoi</h2>
+    <ul>
+      <li><strong>Infolettre :</strong> ton adresse courriel, la date, la source et l'adresse IP de ton inscription, ainsi que la preuve de ta confirmation (double opt-in). But : t'envoyer l'infolettre et prouver ton consentement.</li>
+      <li><strong>Statistiques de visite :</strong> mesure d'audience anonyme et sans cookie (Umami, hébergé par le club). Aucune donnée ne permet de t'identifier, de te localiser ou de te profiler.</li>
+      <li><strong>Journaux du serveur :</strong> adresse IP et page demandée, conservés 14 jours pour la sécurité du site.</li>
+    </ul>
+
+    <h2>Consentement</h2>
+    <p>On te demande un consentement clair, libre et éclairé avant toute inscription : la case n'est jamais cochée d'avance et un courriel de confirmation est envoyé. Tu peux retirer ton consentement en tout temps avec le lien de désabonnement présent dans chaque envoi, comme l'exige la Loi canadienne anti-pourriel (LCAP).</p>
+
+    <h2>Fournisseurs et communication hors du Québec</h2>
+    <p>Le site est hébergé sur des serveurs Amazon Web Services situés au Canada (région ca-central-1, Montréal). L'infolettre est envoyée avec Mailchimp (Intuit), dont les serveurs sont situés aux États-Unis. Avant ce transfert, le club a réalisé une évaluation des facteurs relatifs à la vie privée et a conclu une entente de traitement des données (DPA) avec Intuit, comprenant les clauses contractuelles types pour les personnes visées par le RGPD. Tes renseignements ne sont jamais vendus ni partagés à des fins publicitaires.</p>
+
+    <h2>Cookies et témoins</h2>
+    <p>Le site ne dépose aucun témoin par défaut. Si tu cliques sur une vidéo, elle se charge depuis youtube-nocookie.com, le domaine à confidentialité renforcée de YouTube, qui est soumis à la politique de Google.</p>
+
+    <h2>Conservation</h2>
+    <p>Ton courriel est conservé tant que tu es abonné. Après un désabonnement, on garde seulement la preuve du retrait de consentement pendant 3 ans, puis elle est supprimée.</p>
+
+    <h2>Tes droits</h2>
+    <p>Tu peux demander l'accès à tes renseignements, leur rectification, leur suppression, leur portabilité dans un format technologique structuré, ou retirer ton consentement. Écris à {SITE.privacyEmail}. Si tu n'es pas satisfait de notre réponse, tu peux t'adresser à la Commission d'accès à l'information du Québec (cai.gouv.qc.ca) ou, dans l'Union européenne, à ton autorité de contrôle.</p>
+
+    <h2>Incidents de confidentialité</h2>
+    <p>Le club tient un registre des incidents de confidentialité. En cas d'incident présentant un risque de préjudice sérieux, les personnes concernées et la Commission d'accès à l'information sont avisées avec diligence.</p>
+  </article>
+</Base>
+<style>h1 { font-size: clamp(34px, 5vw, 52px); margin: 8px 0 12px; }</style>

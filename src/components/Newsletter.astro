@@ -1,0 +1,61 @@
+---
+interface Props { source?: string }
+const { source = 'site' } = Astro.props;
+const id = `nl-${source}`;
+---
+<section class="news" aria-labelledby={`${id}-t`}>
+  <div class="wrap news-in">
+    <div>
+      <h2 id={`${id}-t`}>Reste dans le peloton.</h2>
+      <p>La sortie de la semaine dans ta boîte courriel : un trajet, un article, chaque dimanche. Désabonnement en un clic.</p>
+    </div>
+    <form class="nl-form" method="post" action="/api/abonnement/" data-nl>
+      <div class="row">
+        <label class="sr-only" for={`${id}-email`}>Ton courriel</label>
+        <input id={`${id}-email`} name="email" type="email" required autocomplete="email" placeholder="ton@courriel.com" />
+        <button class="send" type="submit">Je m'abonne</button>
+      </div>
+      <label class="consent" for={`${id}-ok`}>
+        <input id={`${id}-ok`} name="consent" type="checkbox" value="oui" required />
+        <span>J'accepte de recevoir l'infolettre du TCR Cycling Club. Je peux me désabonner en tout temps. <a href="/confidentialite/">Politique de confidentialité</a></span>
+      </label>
+      <input type="hidden" name="source" value={source} />
+      <div class="hp" aria-hidden="true"><label>Ne pas remplir <input name="site_web" tabindex="-1" autocomplete="off" /></label></div>
+      <p class="msg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+<style>
+  .news { background: var(--bib); color: #fff; padding-block: 48px; }
+  .news-in { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; align-items: center; }
+  h2 { font: 400 clamp(42px, 6vw, 72px)/0.9 var(--f-shout); text-transform: uppercase; letter-spacing: 0; }
+  p { margin: 10px 0 0; opacity: .95; max-width: 46ch; }
+  .nl-form { display: grid; gap: 10px; }
+  .row { display: flex; gap: 8px; }
+  input[type=email] { flex: 1; min-width: 0; padding: 13px 14px; border-radius: 6px; border: 0; font: inherit; color: var(--ink); }
+  .send { background: var(--ink); color: #fff; border: 0; border-radius: 6px; padding: 0 18px; font: 600 15px var(--f-text); cursor: pointer; }
+  .send:hover { background: #000; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+  .consent input { margin-top: 3px; width: 16px; height: 16px; flex: 0 0 auto; }
+  .consent a { color: #fff; }
+  .hp { position: absolute; left: -9999px; }
+  .msg { margin: 0; font-weight: 600; min-height: 1.4em; }
+  @media (max-width: 760px) { .news-in { grid-template-columns: 1fr; } .row { flex-direction: column; } .send { padding: 13px; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-nl]').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = form.querySelector<HTMLElement>('.msg')!;
+      msg.textContent = 'Envoi…';
+      try {
+        const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        msg.textContent = data.message ?? (res.ok ? 'Merci! Vérifie ta boîte courriel pour confirmer.' : "Oups, l'inscription n'a pas fonctionné. Réessaie dans un instant.");
+        if (res.ok) form.reset();
+      } catch {
+        msg.textContent = "Oups, l'inscription n'a pas fonctionné. Réessaie dans un instant.";
+      }
+    });
+  });
+</script>

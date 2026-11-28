@@ -1,0 +1,10 @@
+---
+import { profilePath } from '../lib/gpx';
+interface Props { profile: [number, number][]; w?: number; h?: number; fill?: string; stroke?: string; class?: string }
+const { profile, w = 300, h = 44, fill = 'var(--fog)', stroke = 'var(--pine)', class: cls } = Astro.props;
+---
+{profile.length > 1 && (
+  <svg class={cls} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="Profil d'élévation">
+    <path d={profilePath(profile, w, h)} fill={fill} stroke={stroke} stroke-width="1.5" vector-effect="non-scaling-stroke" />
+  </svg>
+)}

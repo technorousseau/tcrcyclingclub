@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Recherche" description="Rechercher un trajet, un article ou un portrait sur le site du TCR Cycling Club.">
+  <section class="wrap section">
+    <p class="kicker">Recherche</p>
+    <h1>Trouver un trajet, un article…</h1>
+    <div id="search"></div>
+  </section>
+  <link slot="head" href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+  <script is:inline src="/pagefind/pagefind-ui.js"></script>
+  <script is:inline>
+    window.addEventListener('DOMContentLoaded', () => {
+      new PagefindUI({ element: '#search', showSubResults: true, showImages: false, translations: { placeholder: 'Ex. : Sutton, gravel, tubeless…', zero_results: 'Aucun résultat pour [SEARCH_TERM]' } });
+    });
+  </script>
+</Base>
+<style>
+  h1 { font-size: clamp(30px, 4vw, 46px); margin: 8px 0 24px; }
+  #search { --pagefind-ui-primary: var(--bib); --pagefind-ui-text: var(--ink); --pagefind-ui-background: var(--paper); --pagefind-ui-border: var(--fog); --pagefind-ui-font: var(--f-text); }
+</style>

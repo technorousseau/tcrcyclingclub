@@ -1,0 +1,6 @@
+---
+import Listing from '../components/Listing.astro';
+import { getArticles } from '../lib/site';
+const items = await getArticles();
+---
+<Listing title="Articles" description="Tous les articles du TCR Cycling Club : trajets, portraits passion, santé du cycliste, fat bike et chroniques." items={items} />
