@@ -34,6 +34,8 @@ Pour la délivrabilité de l'infolettre, ajoute aussi les enregistrements d'auth
 
 ## 2. Préparer le serveur (une seule fois)
 
+> **Ordre important.** Le code (dossier `deploy/`) et l'image Docker n'existent sur `main` qu'après la fusion de la PR #1. Fusionne-la d'abord : la première action GitHub construit l'image (son étape « deploy » peut échouer tant que la section 3 n'est pas faite, c'est normal).
+
 Dans la console : EC2 > ton instance > **Connect** > onglet **Session Manager** > Connect. Puis :
 
 ```bash
@@ -49,16 +51,30 @@ sudo apt -y install unattended-upgrades && sudo dpkg-reconfigure -plow unattende
 # Code (dépôt public : HTTPS, aucune clé nécessaire)
 sudo mkdir -p /opt/tcr && sudo chown ubuntu: /opt/tcr
 git clone https://github.com/technorousseau/tcrcyclingclub.git /opt/tcr
+# (déjà cloné avant la fusion de la PR ? cd /opt/tcr && git pull)
 
 # Secrets
 cp /opt/tcr/deploy/.env.example /opt/tcr/deploy/.env && chmod 600 /opt/tcr/deploy/.env
-nano /opt/tcr/deploy/.env     # Mailchimp, Keystatic, Umami (openssl rand -hex 32 pour les secrets)
+nano /opt/tcr/deploy/.env
+```
 
-# L'image ghcr.io est privée par défaut : rends le paquet public (GitHub > Packages > Package settings)
-# ou connecte le serveur avec un jeton GitHub (scope read:packages)
-echo "<jeton>" | docker login ghcr.io -u technorousseau --password-stdin
+D'où viennent les valeurs du `.env` :
 
+| Variable | Source |
+|---|---|
+| `MAILCHIMP_API_KEY`, `MAILCHIMP_SERVER_PREFIX` | Mailchimp > Profil > Extras > Clés API (**nouvelle** clé ; le préfixe est la fin de la clé, ex. `us9`) |
+| `MAILCHIMP_AUDIENCE_ID` | Mailchimp > Audience > Gérer l'audience > Paramètres > *Unique audience ID* |
+| `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` | Application GitHub, voir section 4 |
+| `KEYSTATIC_SECRET`, `UMAMI_APP_SECRET` | `openssl rand -hex 32` |
+| `UMAMI_DB_PASSWORD` | `openssl rand -hex 24` (hex seulement ; ne plus le changer après le premier démarrage) |
+
+**Image Docker publique.** Après la première action GitHub : GitHub > ton profil > **Packages** > `tcrcyclingclub` > **Package settings** > *Change visibility* > **Public**. Le serveur n'a alors besoin d'aucun `docker login`. (Pour garder l'image privée : jeton GitHub *classic* avec seulement `read:packages`, puis `docker login ghcr.io -u technorousseau --password-stdin`. Les jetons *fine-grained* ne marchent pas avec ghcr.io.)
+
+Démarrage :
+
+```bash
 cd /opt/tcr/deploy && docker compose up -d
+docker compose ps        # les 4 services doivent être « running »
 ```
 
 Caddy obtient les certificats HTTPS tout seul dès que le DNS pointe sur le serveur.
@@ -92,10 +108,17 @@ Chaque push sur `main` lance `.github/workflows/deploy.yml` : build de l'image, 
 
 ## 4. Keystatic (édition en ligne)
 
-1. En local : `npm run dev`, puis ouvre http://127.0.0.1:4321/keystatic avec `PUBLIC_KEYSTATIC_STORAGE=github` dans `.env`. L'assistant crée l'application GitHub et écrit `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET`, `KEYSTATIC_SECRET` et `PUBLIC_KEYSTATIC_GITHUB_APP_SLUG` dans `.env`.
-2. Dans l'application GitHub créée, ajoute l'URL de rappel `https://tcrcyclingclub.com/api/keystatic/github/oauth/callback`.
-3. Copie les trois secrets dans `/opt/tcr/deploy/.env` sur le serveur et le slug dans la variable GitHub `KEYSTATIC_GITHUB_APP_SLUG`.
-4. Ensuite, https://tcrcyclingclub.com/keystatic : chaque sauvegarde est un commit sur GitHub, qui redéploie le site.
+1. Crée une application GitHub : https://github.com/settings/apps/new
+   - Nom : `tcr-keystatic` (ce nom en minuscules est le *slug*)
+   - Homepage URL : `https://tcrcyclingclub.com`
+   - Callback URL : `https://tcrcyclingclub.com/api/keystatic/github/oauth/callback` (et, pour tester en local, `http://127.0.0.1:4321/api/keystatic/github/oauth/callback`)
+   - Webhook : décoche *Active*
+   - Permissions du dépôt : *Contents* Read and write, *Pull requests* Read and write, *Metadata* Read-only
+   - *Only on this account*
+2. Sur la page de l'application : copie le **Client ID**, puis *Generate a new client secret* (affiché une seule fois). Ils vont dans `KEYSTATIC_GITHUB_CLIENT_ID` et `KEYSTATIC_GITHUB_CLIENT_SECRET` du `.env` du serveur.
+3. *Install App* > installe-la seulement sur `technorousseau/tcrcyclingclub`.
+4. GitHub > dépôt > Settings > Secrets and variables > Actions > onglet **Variables** (niveau dépôt, pas environnement) : `KEYSTATIC_GITHUB_APP_SLUG` = `tcr-keystatic`.
+5. Ensuite, https://tcrcyclingclub.com/keystatic : chaque sauvegarde est un commit sur GitHub, qui redéploie le site.
 
 ## 5. Statistiques et Google
 
