@@ -62,7 +62,7 @@ D'où viennent les valeurs du `.env` :
 
 | Variable | Source |
 |---|---|
-| `MAILCHIMP_API_KEY`, `MAILCHIMP_SERVER_PREFIX` | Mailchimp > Profil > Extras > Clés API (**nouvelle** clé ; le préfixe est la fin de la clé, ex. `us9`) |
+| `MAILCHIMP_API_KEY`, `MAILCHIMP_SERVER_PREFIX` | Mailchimp > Profil > Extras > Clés API (**nouvelle** clé). Laisse le préfixe vide : il est déduit de la fin de la clé (ex. `-us21`) |
 | `MAILCHIMP_AUDIENCE_ID` | Mailchimp > Audience > Gérer l'audience > Paramètres > *Unique audience ID* |
 | `KEYSTATIC_GITHUB_CLIENT_ID`, `KEYSTATIC_GITHUB_CLIENT_SECRET` | Application GitHub, voir section 4 |
 | `KEYSTATIC_SECRET`, `UMAMI_APP_SECRET` | `openssl rand -hex 32` |
