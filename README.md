@@ -2,7 +2,7 @@
 
 > Tissé serré.
 
-Site du TCR Cycling Club : trajets (GPX), articles, vidéos, portraits passion, archives de l'Hebdo TCR et infolettre.
+Site du TCR Cycling Club : trajets (GPX), articles (avec vidéos YouTube), portraits passion, archives de l'Hebdo TCR et infolettre.
 
 ## Stack
 
@@ -37,4 +37,8 @@ npm run ai:seo -- --faq src/content/articles/tcr-gravel-lac-brome.mdoc
 
 ## Déploiement
 
-Voir [docs/DEPLOIEMENT-AWS.md](docs/DEPLOIEMENT-AWS.md). Un push sur `main` met le site en ligne.
+Voir [docs/DEPLOIEMENT-AWS.md](docs/DEPLOIEMENT-AWS.md) (réglages AWS, `.env`, Keystatic, Umami, Search Console, Mailchimp, dépannage).
+
+Une fusion sur `main` construit l'image Docker. Une fois la section 3 du guide faite (OIDC + SSM), le serveur se met à jour tout seul ; d'ici là, lancer `tcr-maj` sur le serveur (section 3 bis).
+
+**Partage et réseaux** : boutons de partage sans script tiers (`src/components/Share.astro`) ; liens Facebook / Instagram dans `src/lib/site.ts`.

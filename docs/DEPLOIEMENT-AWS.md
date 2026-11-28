@@ -7,6 +7,8 @@ push sur main ─▶ GitHub Actions ─▶ image Docker sur ghcr.io ─▶ SSM (
 Keystatic (/keystatic) ─▶ commit dans GitHub ─┘
 ```
 
+**État au 28 novembre 2026** : site en ligne sur https://tcrcyclingclub.com (Elastic IP `15.223.159.210`), les 4 services tournent dans `/opt/tcr/deploy`, abonnement Mailchimp et Keystatic fonctionnels. Reste à faire : le déploiement automatique (section 3 ; d'ici là, mise à jour manuelle, section 3 bis), le Website ID d'Umami (section 5) et la vérification Search Console.
+
 ## 1. Réglages AWS
 
 | Élément | Réglage recommandé | Pourquoi |
@@ -51,7 +53,8 @@ sudo apt -y install unattended-upgrades && sudo dpkg-reconfigure -plow unattende
 # Code (dépôt public : HTTPS, aucune clé nécessaire)
 sudo mkdir -p /opt/tcr && sudo chown ubuntu: /opt/tcr
 git clone https://github.com/technorousseau/tcrcyclingclub.git /opt/tcr
-# (déjà cloné avant la fusion de la PR ? cd /opt/tcr && git pull)
+# Le serveur doit toujours être sur la branche main (c'est elle que le déploiement met à jour) :
+cd /opt/tcr && git checkout main && git pull
 
 # Secrets
 cp /opt/tcr/deploy/.env.example /opt/tcr/deploy/.env && chmod 600 /opt/tcr/deploy/.env
@@ -77,7 +80,7 @@ cd /opt/tcr/deploy && docker compose up -d
 docker compose ps        # les 4 services doivent être « running »
 ```
 
-Caddy obtient les certificats HTTPS tout seul dès que le DNS pointe sur le serveur.
+Caddy obtient les certificats HTTPS tout seul dès que le DNS pointe sur le serveur. Vérification depuis ton Mac : `curl -sI http://tcrcyclingclub.com | head -3` doit répondre par une redirection `308` vers `https://`. (Le `ping` ne répond pas : c'est normal, le groupe de sécurité bloque ICMP.)
 
 ## 3. Synchroniser GitHub et le serveur (push = mise en ligne)
 
@@ -106,6 +109,30 @@ Tout se fait dans la console AWS, une seule fois.
 
 Chaque push sur `main` lance `.github/workflows/deploy.yml` : build de l'image, envoi sur ghcr.io, puis commande SSM sur le serveur (`git pull`, `docker compose pull web`, `up -d`, rechargement de Caddy). Le résultat est visible dans GitHub Actions et dans la console AWS (Systems Manager > Run Command). Aucun secret AWS n'est stocké dans GitHub.
 
+## 3 bis. Mettre à jour à la main (tant que la section 3 n'est pas faite)
+
+Après chaque fusion d'une PR :
+
+1. Attends que l'action **« Construire et déployer »** ait fini son étape *build* (coche verte dans l'onglet Actions, environ 3 minutes). L'étape *deploy* reste rouge tant que la section 3 n'est pas faite : c'est normal. Si tu mets à jour trop tôt, le serveur récupère l'ancienne image.
+2. Dans la console : EC2 > instance > Connect > Session Manager, puis `sudo -iu ubuntu` et :
+
+```bash
+cd /opt/tcr && git pull && cd deploy && docker compose pull web && docker compose up -d && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+Raccourci à créer une seule fois, ensuite tape simplement `tcr-maj` :
+
+```bash
+echo "alias tcr-maj='cd /opt/tcr && git pull && cd deploy && docker compose pull web && docker compose up -d && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile'" >> ~/.bashrc && source ~/.bashrc
+```
+
+3. Vérifie, puis fais un rafraîchissement forcé dans le navigateur (Cmd + Shift + R) :
+
+```bash
+docker compose ps                                   # web « healthy », les 4 services « Up »
+curl -s https://tcrcyclingclub.com/ | grep -c 'class="search"'   # 1 = nouvelle version servie
+```
+
 ## 4. Keystatic (édition en ligne)
 
 1. Crée une application GitHub : https://github.com/settings/apps/new
@@ -118,16 +145,43 @@ Chaque push sur `main` lance `.github/workflows/deploy.yml` : build de l'image, 
 2. Sur la page de l'application : copie le **Client ID**, puis *Generate a new client secret* (affiché une seule fois). Ils vont dans `KEYSTATIC_GITHUB_CLIENT_ID` et `KEYSTATIC_GITHUB_CLIENT_SECRET` du `.env` du serveur.
 3. *Install App* > installe-la seulement sur `technorousseau/tcrcyclingclub`.
 4. GitHub > dépôt > Settings > Secrets and variables > Actions > onglet **Variables** (niveau dépôt, pas environnement) : `KEYSTATIC_GITHUB_APP_SLUG` = `tcr-keystatic`.
-5. Ensuite, https://tcrcyclingclub.com/keystatic : chaque sauvegarde est un commit sur GitHub, qui redéploie le site.
+5. Mets les trois secrets dans `/opt/tcr/deploy/.env`, puis `docker compose up -d --force-recreate web`. Après avoir créé la variable `KEYSTATIC_GITHUB_APP_SLUG`, relance un build (Actions > Construire et déployer > *Run workflow*) et mets à jour le serveur.
+6. Ensuite, https://tcrcyclingclub.com/keystatic : tu te connectes avec GitHub ; chaque sauvegarde est un commit sur `main` (puis mise à jour du serveur, automatique une fois la section 3 faite).
+
+**Pour essayer Keystatic sans risque sur ton Mac** (Node 22+) : `git clone https://github.com/technorousseau/tcrcyclingclub.git && cd tcrcyclingclub && npm install && npm run dev`, puis http://127.0.0.1:4321/keystatic. En local, Keystatic modifie les fichiers sur ton disque ; rien ne part en ligne tant que tu ne fais pas de commit.
+
+Au quotidien : Articles / Hebdos / Pages ; pour un trajet, coche « Cet article décrit un trajet » et dépose le GPX (distance, D+ et profil sont calculés tout seuls) ; « À la une » choisit le trajet de l'accueil (un seul à la fois, sinon le plus récent gagne). Ne change jamais l'adresse (slug) d'un article déjà publié.
 
 ## 5. Statistiques et Google
 
-- **Umami** : ouvre https://stats.tcrcyclingclub.com (identifiants par défaut `admin` / `umami`, à changer tout de suite), ajoute le site `tcrcyclingclub.com` et copie son *Website ID* dans la variable GitHub `UMAMI_WEBSITE_ID`. Le script se charge alors sur toutes les pages, sans cookie, et respecte « Do Not Track ».
-- **Google Search Console** : ajoute une propriété *Domaine* `tcrcyclingclub.com`, vérifie-la avec l'enregistrement DNS TXT fourni, puis soumets `https://tcrcyclingclub.com/sitemap-index.xml`. Aucun code à ajouter au site.
+- **Umami** (enregistrement DNS `stats` requis) : ouvre https://stats.tcrcyclingclub.com (identifiants par défaut `admin` / `umami`, à changer tout de suite). *Settings > Websites > Add website* : nom `TCR`, domaine `tcrcyclingclub.com`. Copie le *Website ID* (UUID) dans la variable de dépôt GitHub `UMAMI_WEBSITE_ID` (Settings > Secrets and variables > Actions > Variables). L'ID est intégré **au build** : relance *Run workflow*, puis mets à jour le serveur. Les statistiques sont en temps réel, sans cookie. Pour tester, utilise ton téléphone : le script respecte « Do Not Track » (Brave, Firefox strict) et les bloqueurs de pub peuvent le bloquer.
+- **Google Search Console** : ajoute une propriété *Domaine* `tcrcyclingclub.com`. Google donne un enregistrement TXT `google-site-verification=…` à créer chez ton gestionnaire DNS (pas sur le serveur) :
+  - Route 53 : Hosted zones > `tcrcyclingclub.com` > *Create record*, nom **vide** (= `@`), type TXT, valeur **entre guillemets** `"google-site-verification=…"`, TTL 300.
+  - Autre registraire : hôte `@`, type TXT, même valeur sans guillemets.
+
+  Après 5 à 10 minutes, *Vérifier*, puis *Sitemaps* > soumets `sitemap-index.xml`. Aucun code à ajouter au site ; les anciennes URL WordPress redirigent déjà (301) vers les nouvelles.
 - **Bing Webmaster Tools** : importe la propriété depuis Search Console (Bing alimente aussi ChatGPT Search et Copilot, utile pour le GEO).
 
 ## 6. Mailchimp
 
 - Audience > Settings > Audience name and defaults : récupère l'**Audience ID**, active **double opt-in** et ajoute l'adresse postale du club (exigée par la LCAP).
 - Profile > Extras > API keys : crée une **nouvelle** clé (révoque l'ancienne, elle traînait en clair dans l'archive WordPress).
-- Importe `abonnes-newsletter-ancien-site.csv` dans l'audience avec le statut **non abonné / à reconfirmer**, puis envoie la campagne de réengagement avec le template `email/infolettre-mailchimp.html`.
+- Ancienne liste (76 adresses, fichier privé `abonnes-newsletter-ancien-site.csv`, **jamais dans ce dépôt public**) : Audience > Add contacts > Import contacts > Upload a file. Colonne `email` → *Email Address* ; statut **Unsubscribed** (pas *Subscribed* : consentement de 2021-2022, Loi 25 / LCAP) ; tag `ancien-site`. Envoie ensuite à ce segment **une seule** campagne de réengagement (template `email/infolettre-mailchimp.html`) avec un lien vers le formulaire du site : ceux qui se réinscrivent passent par la double confirmation.
+- L'ancienne liste Mailchimp du WordPress portait l'ID `23c724bcd0` : si ce compte existe encore, sa liste est probablement plus complète.
+
+## 7. Dépannage
+
+| Symptôme | Cause | Solution |
+|---|---|---|
+| `no configuration file provided: not found` | Commande lancée hors de `/opt/tcr/deploy` | `cd /opt/tcr/deploy` d'abord (ou l'alias `tcr-maj`) |
+| `git pull` dit « Already up to date » mais rien ne change | Le clone est sur une autre branche que `main` | `cd /opt/tcr && git fetch origin && git checkout main && git pull` |
+| Le site n'a pas changé après une fusion | Image tirée avant la fin du build, ou cache du navigateur | Attendre la coche verte dans Actions, relancer `tcr-maj`, puis Cmd + Shift + R |
+| `docker login ghcr.io` → `denied` | Jeton *fine-grained*, expiré ou mal copié | Rendre le paquet ghcr public (section 2) : plus besoin de login |
+| Caddy « Restarting », log `wrong argument count … after 'email'` | `ACME_EMAIL` vide | Remplir `ACME_EMAIL` dans `.env`, puis `docker compose up -d` |
+| `curl http://localhost` ne répond rien | Caddy arrêté | `docker compose ps` puis `docker compose logs --tail=20 caddy` |
+| Abonnement : `[mailchimp] 403 … linked to a different datacenter` | `MAILCHIMP_SERVER_PREFIX` ne correspond pas à la clé | Laisser `MAILCHIMP_SERVER_PREFIX=` vide, puis `docker compose up -d --force-recreate web` |
+| Autre erreur d'abonnement | Clé ou audience invalide | `docker compose logs --tail=20 web \| grep -i mailchimp` |
+| Keystatic : `Key on object value "…" is not allowed` | Champ du fichier absent du formulaire Keystatic | Ajouter le champ dans `keystatic.config.tsx` (corrigé pour tous les contenus migrés) |
+| Stats Umami vides | `UMAMI_WEBSITE_ID` absent au build, DNT ou bloqueur | Section 5 |
+| Action GitHub : *deploy* rouge « Credentials could not be loaded » | Section 3 pas encore faite | Faire la section 3 ; en attendant, section 3 bis |
+
