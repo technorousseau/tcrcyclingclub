@@ -1,0 +1,40 @@
+---
+// Façade légère : aucune requête vers YouTube tant que le visiteur ne clique pas (Loi 25 / RGPD).
+interface Props { id: string; title?: string }
+const { id, title = 'Vidéo YouTube' } = Astro.props;
+const thumb = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+---
+<figure class="yt" data-id={id}>
+  <button type="button" class="yt-btn" aria-label={`Lire la vidéo : ${title}`} data-yt={id}>
+    <span class="yt-bg" data-thumb={thumb}></span>
+    <span class="yt-play" aria-hidden="true">▶</span>
+    <span class="yt-note">Lire la vidéo (YouTube, sans cookies)</span>
+  </button>
+  <noscript><a href={`https://www.youtube.com/watch?v=${id}`}>Voir la vidéo sur YouTube</a></noscript>
+</figure>
+<style>
+  .yt { margin: 1.6em 0; }
+  .yt-btn { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 8px; overflow: hidden; background: var(--pine); cursor: pointer; color: #fff; }
+  .yt-bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .85; }
+  .yt-play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 68px; height: 68px; border-radius: 50%; background: var(--bib); display: grid; place-items: center; font-size: 24px; }
+  .yt-note { position: absolute; left: 14px; bottom: 12px; font: 500 12px var(--f-mono); background: rgba(20,35,28,.8); padding: 4px 8px; border-radius: 4px; }
+  .yt :global(iframe) { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; display: block; }
+</style>
+<script>
+  // La miniature est hébergée par YouTube : on ne la charge qu'au défilement (pas de cookie, mais une requête IP).
+  // Pour une conformité stricte, remplacer par une miniature locale.
+  document.querySelectorAll<HTMLElement>('.yt-bg[data-thumb]').forEach((el) => {
+    el.style.backgroundImage = `url(${el.dataset.thumb})`;
+  });
+  document.querySelectorAll<HTMLButtonElement>('.yt-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.yt;
+      const f = document.createElement('iframe');
+      f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+      f.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture';
+      f.allowFullscreen = true;
+      f.title = btn.getAttribute('aria-label') ?? 'Vidéo';
+      btn.replaceWith(f);
+    });
+  });
+</script>

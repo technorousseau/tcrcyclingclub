@@ -1,0 +1,30 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+export const SITE = {
+  name: 'TCR Cycling Club',
+  motto: 'Tissé serré',
+  url: 'https://tcrcyclingclub.com',
+  description:
+    'Le magazine du TCR Cycling Club : trajets route, gravel, montagne et fat bike au Québec, portraits passion, santé du cycliste et vidéos.',
+  locale: 'fr_CA',
+  privacyEmail: 'confidentialite@tcrcyclingclub.com',
+  privacyOfficer: 'Martin Rousseau',
+  youtube: '',
+  strava: '',
+  instagram: '',
+  facebook: '',
+};
+
+export type Article = CollectionEntry<'articles'>;
+
+export async function getArticles(filter?: (a: Article) => boolean) {
+  const all = await getCollection('articles', (a) => !a.data.draft && (!filter || filter(a)));
+  return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+}
+
+export const fmtDate = (d: Date) =>
+  new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Toronto' }).format(d);
+
+export const readingMinutes = (body = '') => Math.max(1, Math.round(body.split(/\s+/).length / 220));
+
+export const fmtNum = (n: number) => new Intl.NumberFormat('fr-CA').format(n);

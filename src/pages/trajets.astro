@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import RouteCard from '../components/RouteCard.astro';
+import { getArticles } from '../lib/site';
+import { DISCIPLINES } from '../content.config';
+const trajets = await getArticles((a) => !!a.data.trajet);
+const used = [...new Set(trajets.map((t) => t.data.trajet!.discipline))];
+---
+<Base title="Trajets" description="Les trajets du TCR Cycling Club : route, gravel, mixte, montagne et fat bike au Québec, avec distance, dénivelé, profil et fichier GPX.">
+  <section class="wrap section">
+    <p class="kicker">Carnet de route</p>
+    <h1 class="pt">Trajets du club</h1>
+    <p class="lead">Chaque trajet a été roulé par le TCR. Distance et dénivelé sont calculés directement à partir du fichier GPX.</p>
+    <div class="filters" role="group" aria-label="Filtrer par discipline">
+      <button type="button" aria-pressed="true" data-f="">Tous</button>
+      {used.map((d) => <button type="button" aria-pressed="false" data-f={d}>{DISCIPLINES[d]}</button>)}
+    </div>
+    <div class="grid-3">{trajets.map((a) => <div data-d={a.data.trajet!.discipline}><RouteCard a={a} /></div>)}</div>
+  </section>
+</Base>
+<style>
+  .pt { font-size: clamp(36px, 5vw, 56px); font-weight: 800; margin: 6px 0 10px; }
+  .lead { color: var(--ink-soft); max-width: 60ch; margin: 0 0 20px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+  .filters button { font: 500 13px var(--f-mono); border: 1px solid var(--fog); background: var(--paper); border-radius: 999px; padding: 6px 14px; cursor: pointer; color: var(--ink); }
+  .filters button[aria-pressed='true'] { background: var(--ink); color: var(--snow); border-color: var(--ink); }
+</style>
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.filters button');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll<HTMLElement>('[data-d]').forEach((c) => { c.hidden = !!b.dataset.f && c.dataset.d !== b.dataset.f; });
+  }));
+</script>

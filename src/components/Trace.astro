@@ -1,0 +1,31 @@
+---
+// Tracé GPX dessiné en SVG (projection équirectangulaire locale), sans fond de carte ni service tiers.
+interface Props { track: [number, number][] }
+const { track } = Astro.props;
+const W = 600, H = 420, P = 24;
+const lats = track.map((p) => p[0]), lons = track.map((p) => p[1]);
+const lat0 = (Math.min(...lats) + Math.max(...lats)) / 2;
+const k = Math.cos((lat0 * Math.PI) / 180);
+const xs = lons.map((l) => l * k), ys = lats;
+const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+const s = Math.min((W - 2 * P) / (maxX - minX || 1), (H - 2 * P) / (maxY - minY || 1));
+const ox = (W - (maxX - minX) * s) / 2, oy = (H - (maxY - minY) * s) / 2;
+const pts = track.map((_, i) => [ox + (xs[i] - minX) * s, H - (oy + (ys[i] - minY) * s)]);
+const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+const [sx, sy] = pts[0];
+const [ex, ey] = pts[pts.length - 1];
+---
+<svg class="trace" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Tracé du parcours">
+  <defs>
+    <pattern id="topo" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 20 Q10 12 20 20 T40 20" fill="none" stroke="#2a5a46" stroke-width="1" /></pattern>
+  </defs>
+  <rect width={W} height={H} fill="var(--pine)" />
+  <rect width={W} height={H} fill="url(#topo)" opacity=".6" />
+  <path d={d} fill="none" stroke="#14231c" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".5" />
+  <path d={d} fill="none" stroke="var(--bib)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx={ex} cy={ey} r="6" fill="var(--snow)" stroke="var(--ink)" stroke-width="2" />
+  <circle cx={sx} cy={sy} r="7" fill="var(--bib)" stroke="var(--snow)" stroke-width="3" />
+</svg>
+<style>
+  .trace { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+</style>
