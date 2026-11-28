@@ -1,0 +1,57 @@
+---
+// Boutons de partage sans script tiers : de simples liens (aucun traceur, Loi 25 / RGPD).
+// Sur mobile, « Partager » ouvre la feuille de partage du téléphone (Messenger, Messages, etc.).
+import { SITE } from '../lib/site';
+interface Props { url: string; title: string }
+const { url, title } = Astro.props;
+const u = encodeURIComponent(url);
+const t = encodeURIComponent(title);
+const mail = `mailto:?subject=${t}&body=${encodeURIComponent(`${title}\n\n${url}\n\n— ${SITE.name}`)}`;
+---
+<aside class="share" aria-label="Partager cet article">
+  <p class="lbl mono">Partage à ton peloton</p>
+  <div class="btns">
+    <button type="button" class="b native" data-share data-title={title} data-url={url} hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Partager
+    </button>
+    <a class="b" href={`https://www.facebook.com/sharer/sharer.php?u=${u}`} target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H8v4h2v7h4v-7h3l1-4h-4V8z" fill="currentColor"/></svg>Facebook
+    </a>
+    <a class="b" href={`https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`} target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>WhatsApp
+    </a>
+    <a class="b" href={mail}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Courriel
+    </a>
+    <button type="button" class="b" data-copy={url}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Copier le lien</span>
+    </button>
+  </div>
+  <p class="follow mono">Suis le TCR&nbsp;: <a href={SITE.facebook} rel="noopener me" target="_blank">Facebook</a> · <a href={SITE.instagram} rel="noopener me" target="_blank">Instagram</a></p>
+</aside>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((b) => {
+    if (!navigator.share) return;
+    b.hidden = false;
+    b.addEventListener('click', () => navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(() => {}));
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const span = b.querySelector('span')!;
+      try { await navigator.clipboard.writeText(b.dataset.copy!); span.textContent = 'Lien copié!'; }
+      catch { span.textContent = 'Copie impossible'; }
+      setTimeout(() => (span.textContent = 'Copier le lien'), 2000);
+    });
+  });
+</script>
+<style>
+  .share { max-width: 70ch; margin: 40px 0 0; padding-top: 22px; border-top: 1px solid var(--fog); }
+  .lbl { margin: 0 0 10px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--bib); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .b { display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px; border: 1.5px solid var(--fog); border-radius: 999px; background: var(--paper); color: var(--ink); font: 600 14px var(--f-text); text-decoration: none; cursor: pointer; }
+  .b:hover { border-color: var(--ink); color: var(--ink); }
+  .b.native { background: var(--bib); border-color: var(--bib); color: #fff; }
+  .b svg { width: 17px; height: 17px; flex: 0 0 auto; }
+  .follow { margin: 16px 0 0; font-size: 13px; color: var(--ink-soft); }
+  .follow a { color: var(--pine); }
+</style>
