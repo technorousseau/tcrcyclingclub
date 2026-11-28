@@ -19,5 +19,6 @@ const lines = [
   'redir /wp-login.php / permanent',
   ...Object.entries(map).map(([from, to]) => `redir ${from} ${to} permanent`),
 ];
+fs.mkdirSync('deploy', { recursive: true });
 fs.writeFileSync('deploy/redirects.caddy', lines.join('\n') + '\n');
 console.log(`deploy/redirects.caddy : ${Object.keys(map).length} redirections + règles WordPress`);
