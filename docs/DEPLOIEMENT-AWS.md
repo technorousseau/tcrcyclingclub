@@ -86,7 +86,13 @@ Caddy obtient les certificats HTTPS tout seul dès que le DNS pointe sur le serv
 3. Copie les trois secrets dans `/opt/tcr/deploy/.env` sur le serveur et le slug dans la variable GitHub `KEYSTATIC_GITHUB_APP_SLUG`.
 4. Ensuite, https://tcrcyclingclub.com/keystatic : chaque sauvegarde est un commit sur GitHub, qui redéploie le site.
 
-## 5. Mailchimp
+## 5. Statistiques et Google
+
+- **Umami** : ouvre https://stats.tcrcyclingclub.com (identifiants par défaut `admin` / `umami`, à changer tout de suite), ajoute le site `tcrcyclingclub.com` et copie son *Website ID* dans la variable GitHub `UMAMI_WEBSITE_ID`. Le script se charge alors sur toutes les pages, sans cookie, et respecte « Do Not Track ».
+- **Google Search Console** : ajoute une propriété *Domaine* `tcrcyclingclub.com`, vérifie-la avec l'enregistrement DNS TXT fourni, puis soumets `https://tcrcyclingclub.com/sitemap-index.xml`. Aucun code à ajouter au site.
+- **Bing Webmaster Tools** : importe la propriété depuis Search Console (Bing alimente aussi ChatGPT Search et Copilot, utile pour le GEO).
+
+## 6. Mailchimp
 
 - Audience > Settings > Audience name and defaults : récupère l'**Audience ID**, active **double opt-in** et ajoute l'adresse postale du club (exigée par la LCAP).
 - Profile > Extras > API keys : crée une **nouvelle** clé (révoque l'ancienne, elle traînait en clair dans l'archive WordPress).

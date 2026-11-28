@@ -31,6 +31,7 @@ const org = {
   areaServed: { '@type': 'AdministrativeArea', name: 'Québec, Canada' },
   sameAs: [SITE.youtube, SITE.strava, SITE.instagram, SITE.facebook].filter(Boolean),
 };
+const umamiId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
 const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])];
 ---
 <!doctype html>
@@ -58,6 +59,7 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
     {published && <meta property="article:published_time" content={published.toISOString()} />}
     {modified && <meta property="article:modified_time" content={modified.toISOString()} />}
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+    {umamiId && <script is:inline defer src="https://stats.tcrcyclingclub.com/script.js" data-website-id={umamiId} data-do-not-track="true" />}
     <slot name="head" />
   </head>
   <body>

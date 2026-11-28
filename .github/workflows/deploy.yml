@@ -32,6 +32,7 @@ jobs:
           build-args: |
             PUBLIC_KEYSTATIC_STORAGE=github
             PUBLIC_KEYSTATIC_GITHUB_APP_SLUG=${{ vars.KEYSTATIC_GITHUB_APP_SLUG }}
+            PUBLIC_UMAMI_WEBSITE_ID=${{ vars.UMAMI_WEBSITE_ID }}
           tags: |
             ghcr.io/${{ github.repository }}:latest
             ghcr.io/${{ github.repository }}:${{ github.sha }}
