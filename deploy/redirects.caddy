@@ -23,8 +23,13 @@ redir /chroniques-attiliennes/ /categorie/chroniques/ permanent
 redir /tcr-cycling-club-evenements/ /trajets/ permanent
 redir /privacy-policy/ /confidentialite/ permanent
 redir /boutique-en-ligne-du-magazine-tcr/ / permanent
-redir /panier/ / permanent
+redir /panier/ /boutique/ permanent
 redir /commande/ / permanent
 redir /mon-compte/ / permanent
 redir /commanditaires/ /a-propos/ permanent
 redir /videos/ /articles/ permanent
+redir /produit/chaussettes-tcr-bleu-turquoise-ml/ /boutique/chaussettes-tcr-bleu-turquoise/ permanent
+redir /produit/chaussettes-cyclistes-tcr-bleu-et-turquoise-one-size-fit-all/ /boutique/chaussettes-tcr-bleu-turquoise/ permanent
+redir /produit/chaussettes-cyclistes-tcr-rose-ml/ /boutique/chaussettes-tcr-rose/ permanent
+redir /produit/chaussettes-cyclistes-tcr-rose-one-size-fit-all/ /boutique/chaussettes-tcr-rose/ permanent
+redir /categorie-produit/chaussettes/ /boutique/ permanent
