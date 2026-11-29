@@ -24,6 +24,19 @@ const contenu = (label = 'Contenu') =>
 export default config({
   storage,
   ui: { brand: { name: 'TCR Cycling Club' } },
+  singletons: {
+    boutique: singleton({
+      label: 'Boutique · Réglages',
+      path: 'src/data/boutique',
+      format: { data: 'json' },
+      schema: {
+        courriel: fields.text({ label: 'Courriel qui reçoit les commandes', description: 'Les commandes arrivent ici. Doit être une adresse que tu lis.' }),
+        interac: fields.text({ label: 'Instructions Interac', multiline: true, defaultValue: "Après ta commande, on te répond avec le total (livraison comprise) et l'adresse pour le virement Interac. Le colis part dès le virement reçu." }),
+        livraison: fields.text({ label: 'Livraison', multiline: true, defaultValue: 'Postes Canada partout au Canada, frais calculés à la commande. Gratuit si tu le récupères à une sortie du club.' }),
+        delaiSurCommande: fields.text({ label: 'Délai des produits sur commande', defaultValue: 'Fabriqué à la main sur commande : environ 3 semaines.' }),
+      },
+    }),
+  },
   collections: {
     articles: collection({
       label: 'Articles et trajets',
@@ -82,6 +95,27 @@ export default config({
         updated: fields.date({ label: 'Dernière mise à jour' }),
         numero: fields.integer({ label: 'Numéro' }),
         content: contenu(),
+      },
+    }),
+    produits: collection({
+      label: 'Boutique · Produits',
+      slugField: 'title',
+      path: 'src/content/produits/*',
+      format: { contentField: 'content' },
+      columns: ['title', 'prix'],
+      schema: {
+        title: fields.slug({ name: { label: 'Nom du produit' }, slug: { label: 'Adresse (URL)', description: 'Ne pas modifier une fois le produit en ligne.' } }),
+        description: fields.text({ label: 'Résumé (1-2 phrases, aussi utilisé par Google)', multiline: true, validation: { length: { min: 20, max: 200 } } }),
+        prix: fields.number({ label: 'Prix ($ CA)', validation: { isRequired: true, min: 0 } }),
+        photo: fields.image({ label: 'Photo principale', directory: 'public/uploads/boutique', publicPath: '/uploads/boutique/' }),
+        photos: fields.array(fields.image({ label: 'Photo', directory: 'public/uploads/boutique', publicPath: '/uploads/boutique/' }), { label: 'Autres photos' }),
+        tailles: fields.array(fields.text({ label: 'Taille ou variante' }), { label: 'Tailles / variantes (ex. S-M, L-XL)', itemLabel: (p) => p.value }),
+        surCommande: fields.checkbox({ label: 'Fabriqué sur commande (délai affiché)' }),
+        epuise: fields.checkbox({ label: 'Épuisé' }),
+        stripe: fields.url({ label: 'Lien de paiement Stripe (optionnel, pour payer par carte)' }),
+        ordre: fields.integer({ label: "Ordre d'affichage (1 = en premier)", defaultValue: 10 }),
+        draft: fields.checkbox({ label: 'Brouillon (non visible)' }),
+        content: contenu('Description complète'),
       },
     }),
     pages: collection({

@@ -1,11 +1,14 @@
 ---
+import { getProduits } from '../lib/site';
 const path = Astro.url.pathname;
+const boutique = (await getProduits()).length > 0;
 const links = [
   ['/trajets/', 'Trajets'],
   ['/articles/', 'Articles'],
   ['/categorie/portraits/', 'Portraits'],
   ['/hebdos/', 'Hebdos'],
   ['/le-club/', 'Le club'],
+  ...(boutique ? [['/boutique/', 'Boutique']] : []),
 ];
 ---
 <header class="hdr">
