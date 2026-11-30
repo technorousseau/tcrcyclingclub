@@ -1,0 +1,9 @@
+---
+import InfolettreEtat from '../../components/InfolettreEtat.astro';
+---
+<InfolettreEtat title="Désabonnement confirmé" description="Tu ne recevras plus l'Hebdo TCR." kicker="Désabonnement confirmé" cri="Tu décroches du peloton." devise="Pas de rancune. La porte reste ouverte." ton="encre" sansInfolettre={false}>
+  <p>C'est fait : tu ne recevras plus l'Hebdo TCR. Aucun autre courriel ne suivra, même pas un « t'es sûr? » larmoyant.</p>
+  <p>On garde seulement ton adresse marquée « désabonnée » chez Mailchimp, pour être certain de ne plus jamais t'écrire. Pour la faire effacer complètement, écris à <a href="mailto:confidentialite@tcrcyclingclub.com">confidentialite@tcrcyclingclub.com</a> (détails dans la <a href="/confidentialite/">politique de confidentialité</a>).</p>
+  <p>Cliqué par erreur? Le formulaire juste en bas te remet en selle.</p>
+  <a slot="actions" class="btn ghost" href="/">Retour à l'accueil</a>
+</InfolettreEtat>

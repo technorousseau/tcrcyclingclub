@@ -1,7 +1,7 @@
 ---
-import Base from '../../layouts/Base.astro';
+import InfolettreEtat from '../../components/InfolettreEtat.astro';
 ---
-<Base title="Inscription non complétée" description="L'inscription à l'infolettre n'a pas fonctionné." noindex>
-  <section class="wrap section"><p class="kicker">Infolettre</p><h1>Crevaison.</h1><p>L'inscription n'a pas fonctionné. Vérifie ton courriel et la case de consentement, puis réessaie.</p><p><a class="btn" href="/#infolettre">Réessayer</a></p></section>
-</Base>
-<style>h1 { font-size: 48px; margin: 8px 0 12px; }</style>
+<InfolettreEtat title="Inscription non complétée" description="L'inscription à l'Hebdo TCR n'a pas fonctionné." kicker="Inscription" cri="Crevaison." devise="Ça arrive aux meilleurs." ton="encre" sansInfolettre={false}>
+  <p>L'inscription n'a pas fonctionné. Vérifie ton adresse courriel et la case de consentement dans le formulaire juste en bas, puis réessaie.</p>
+  <p>Ça bloque encore? Écris-nous à <a href="mailto:confidentialite@tcrcyclingclub.com">confidentialite@tcrcyclingclub.com</a> et on va t'ajouter à la main.</p>
+</InfolettreEtat>

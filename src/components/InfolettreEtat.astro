@@ -1,0 +1,50 @@
+---
+/**
+ * Page d'état du parcours d'abonnement (merci, confirmé, désabonné, profil, erreur).
+ * Mailchimp redirige vers ces pages : voir docs/INFOLETTRE-MAILCHIMP.md.
+ */
+import Base from '../layouts/Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  kicker?: string;
+  cri: string;
+  devise?: string;
+  ton?: 'pin' | 'dossard' | 'encre';
+  sansInfolettre?: boolean;
+}
+const { title, description, kicker = 'Hebdo TCR', cri, devise = 'Tissé serré.', ton = 'pin', sansInfolettre = true } = Astro.props;
+---
+<Base title={title} description={description} noindex sansInfolettre={sansInfolettre}>
+  <section class={`etat ${ton}`}>
+    <div class="wrap in">
+      <p class="k">{kicker}</p>
+      <h1>{cri}</h1>
+      <p class="devise">{devise}</p>
+    </div>
+  </section>
+  <section class="wrap corps">
+    <div class="txt"><slot /></div>
+    <div class="actions"><slot name="actions" /></div>
+  </section>
+</Base>
+<style>
+  .etat { color: var(--snow); padding-block: 64px 56px; }
+  .etat.pin { background: var(--pine); }
+  .etat.dossard { background: var(--bib); }
+  .etat.encre { background: var(--ink); }
+  .k { font: 500 12px/1.3 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--peach); margin: 0 0 14px; }
+  .dossard .k { color: var(--ink); }
+  h1 { font: 400 clamp(48px, 9vw, 104px)/0.9 var(--f-shout); text-transform: uppercase; letter-spacing: 0; max-width: 14ch; }
+  .devise { font: italic 400 clamp(20px, 2.4vw, 26px)/1.3 var(--f-quote); color: var(--peach); margin: 18px 0 0; }
+  .dossard .devise { color: var(--snow); }
+  .corps { padding-block: 40px 64px; display: grid; gap: 24px; }
+  .txt { max-width: 68ch; }
+  .txt :global(p) { margin: 0 0 14px; font-size: 18px; }
+  .txt :global(ul) { margin: 0 0 14px; padding-left: 20px; }
+  .txt :global(li) { margin-bottom: 6px; }
+  .txt :global(a) { color: var(--pine); text-underline-offset: 3px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .actions:empty { display: none; }
+</style>

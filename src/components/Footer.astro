@@ -1,9 +1,10 @@
 ---
 import Newsletter from './Newsletter.astro';
 import { SITE } from '../lib/site';
+const { sansInfolettre = false } = Astro.props as { sansInfolettre?: boolean };
 const year = new Date().getFullYear();
 ---
-<div id="infolettre"><Newsletter source="pied-de-page" /></div>
+{!sansInfolettre && <div id="infolettre"><Newsletter source="pied-de-page" /></div>}
 <footer class="ftr">
   <div class="wrap in">
     <div class="brand">
