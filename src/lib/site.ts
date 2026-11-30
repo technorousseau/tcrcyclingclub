@@ -36,5 +36,10 @@ export async function getProduits() {
   return all.sort((a, b) => a.data.ordre - b.data.ordre || a.data.title.localeCompare(b.data.title, 'fr'));
 }
 
+export async function getEvenements() {
+  const all = await getCollection('evenements', (e) => !e.data.draft);
+  return all.sort((a, b) => a.data.date.getTime() - b.data.date.getTime());
+}
+
 export const fmtPrix = (n: number) =>
   new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);

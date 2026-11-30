@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import { getEvenements, SITE } from '../lib/site';
+import { TYPES_EVENEMENT } from '../content.config';
+const evenements = await getEvenements();
+const VELO = ['gravel', 'route', 'mtb'];
+const annees = [...new Set(evenements.map((e) => e.data.date.getUTCFullYear()))];
+const titre = annees.length === 1 ? `Calendrier ${annees[0]}` : 'Calendrier des événements';
+const jour = (d: Date) => new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const jsonld = evenements.map((e) => ({
+  '@context': 'https://schema.org',
+  '@type': 'SportsEvent',
+  name: e.data.title,
+  startDate: iso(e.data.date),
+  ...(e.data.dateFin ? { endDate: iso(e.data.dateFin) } : {}),
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  eventStatus: 'https://schema.org/EventScheduled',
+  location: { '@type': 'Place', name: e.data.lieu, address: e.data.lieu },
+  sport: TYPES_EVENEMENT[e.data.type],
+  ...(e.data.lien ? { url: e.data.lien } : {}),
+  ...(e.data.description ? { description: e.data.description } : {}),
+  attendee: { '@id': `${SITE.url}/#club` },
+}));
+---
+<Base title={titre} description="Les courses et événements auxquels participera le TCR : vélo (gravel, route, MTB), course à pied et trail." jsonld={jsonld}>
+  <section class="wrap section">
+    <p class="kicker">On sera là</p>
+    <h1 class="pt">{titre}</h1>
+    <p class="lead">Les événements où tu vas croiser des maillots TCR. Viens nous encourager, ou mieux, inscris-toi et roule (ou cours) avec nous.</p>
+    <div class="filters" role="group" aria-label="Filtrer par discipline">
+      <button type="button" aria-pressed="true" data-f="">Tous</button>
+      <span class="grp">Vélo</span>
+      <button type="button" aria-pressed="false" data-f="velo">Tout le vélo</button>
+      {VELO.map((t) => <button type="button" aria-pressed="false" data-f={t}>{TYPES_EVENEMENT[t as keyof typeof TYPES_EVENEMENT]}</button>)}
+      <span class="grp">À pied</span>
+      <button type="button" aria-pressed="false" data-f="course-a-pied">Course à pied</button>
+      <button type="button" aria-pressed="false" data-f="trail">Trail</button>
+    </div>
+    <ol class="evts">
+      {evenements.map((e) => (
+        <li class="evt" data-t={e.data.type} data-g={VELO.includes(e.data.type) ? 'velo' : 'pied'}>
+          <time datetime={iso(e.data.date)}>
+            <span class="d">{e.data.date.getUTCDate()}</span>
+            <span class="m">{new Intl.DateTimeFormat('fr-CA', { month: 'short', timeZone: 'UTC' }).format(e.data.date).replace('.', '')}</span>
+          </time>
+          <div class="body">
+            <p class="tag">{VELO.includes(e.data.type) ? `Vélo · ${TYPES_EVENEMENT[e.data.type]}` : TYPES_EVENEMENT[e.data.type]}{e.data.distance && ` · ${e.data.distance}`}</p>
+            <h2>{e.data.lien ? <a href={e.data.lien} rel="noopener" target="_blank">{e.data.title}</a> : e.data.title}</h2>
+            <p class="meta">{e.data.lieu} · {jour(e.data.date)}{e.data.dateFin && ` au ${jour(e.data.dateFin)}`}</p>
+            {e.data.description && <p class="desc">{e.data.description}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+    <p class="vide" hidden>Rien encore dans cette discipline. Ça s'en vient, promis.</p>
+    {evenements.length === 0 && <p>Le calendrier se remplit. Reviens bientôt.</p>}
+  </section>
+</Base>
+<style>
+  .pt { font-size: clamp(36px, 5vw, 56px); font-weight: 800; margin: 6px 0 10px; }
+  .lead { color: var(--ink-soft); max-width: 60ch; margin: 0 0 20px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 24px; }
+  .filters .grp { font: 600 11px var(--f-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); margin-left: 10px; }
+  .filters button { font: 500 13px var(--f-mono); border: 1px solid var(--fog); background: var(--paper); border-radius: 999px; padding: 6px 14px; cursor: pointer; color: var(--ink); }
+  .filters button[aria-pressed='true'] { background: var(--ink); color: var(--snow); border-color: var(--ink); }
+  .evts { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; max-width: 820px; }
+  .evt { display: flex; gap: 18px; align-items: flex-start; background: var(--paper); border: 1px solid var(--fog); border-radius: 14px; padding: 16px 18px; }
+  .evt time { flex: none; width: 64px; text-align: center; background: var(--ink); color: var(--snow); border-radius: 10px; padding: 8px 0; }
+  .evt .d { display: block; font: 800 28px/1 var(--f-display); }
+  .evt .m { display: block; font: 500 12px var(--f-mono); text-transform: uppercase; margin-top: 4px; color: var(--bib); }
+  .evt .tag { font: 500 12px var(--f-mono); color: var(--bib); margin: 0 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .evt h2 { font-size: 22px; margin: 0 0 4px; line-height: 1.2; }
+  .evt h2 a { color: inherit; }
+  .evt .meta { margin: 0; color: var(--ink-soft); font-size: 15px; }
+  .evt .desc { margin: 8px 0 0; }
+  .vide { color: var(--ink-soft); }
+</style>
+<script>
+  const btns = document.querySelectorAll<HTMLButtonElement>('.filters button');
+  const vide = document.querySelector<HTMLElement>('.vide');
+  btns.forEach((b) => b.addEventListener('click', () => {
+    btns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const f = b.dataset.f;
+    let n = 0;
+    document.querySelectorAll<HTMLElement>('.evt').forEach((c) => {
+      c.hidden = !!f && c.dataset.t !== f && c.dataset.g !== f;
+      if (!c.hidden) n++;
+    });
+    if (vide) vide.hidden = n > 0;
+  }));
+</script>
