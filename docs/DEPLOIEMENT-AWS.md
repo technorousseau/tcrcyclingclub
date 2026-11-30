@@ -82,60 +82,114 @@ docker compose ps        # les 4 services doivent être « running »
 
 Caddy obtient les certificats HTTPS tout seul dès que le DNS pointe sur le serveur. Vérification depuis ton Mac : `curl -sI http://tcrcyclingclub.com | head -3` doit répondre par une redirection `308` vers `https://`. (Le `ping` ne répond pas : c'est normal, le groupe de sécurité bloque ICMP.)
 
-## 3. Synchroniser GitHub et le serveur (push = mise en ligne)
+## 3. Déploiement automatique (enregistrer = mettre en ligne)
 
-Tout se fait dans la console AWS, une seule fois.
+Une fois cette section faite, chaque commit sur `main` (une PR fusionnée ou un enregistrement dans Keystatic) est en ligne 4 à 5 minutes plus tard, sans `tcr-maj`. Tout se fait une seule fois, dans la console AWS (région **Canada (Central) ca-central-1**) puis dans GitHub. Les libellés de la console sont donnés en français, avec l'anglais entre parenthèses.
 
-0. **Le serveur doit être géré par Systems Manager** (sinon le déploiement échoue avec `InvalidInstanceId: Instances not in a valid state`). EC2 > Instances > l'instance > **Actions > Security > Modify IAM role** : attache un rôle (ex. `tcr-ec2-ssm`, service *EC2*) qui contient la politique `AmazonSSMManagedInstanceCore`. Après 5 à 10 minutes, l'instance doit apparaître *Online* dans **Systems Manager > Fleet Manager**. Se connecter par *EC2 Instance Connect* ne suffit pas : ce n'est pas Systems Manager.
+**Avant de commencer, note deux valeurs :**
+- le **numéro de compte AWS** : en haut à droite, sous ton nom. Écris-le en **12 chiffres collés, sans tirets** (`123456789012`, pas `1234-5678-9012`). Avec les tirets, AWS refuse tout, sans message clair ;
+- l'**ID de l'instance** : EC2 > Instances (`i-…`).
 
-1. **IAM > Identity providers > Add provider** : type *OpenID Connect*, URL `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
-2. **IAM > Roles > Create role** : *Web identity*, fournisseur ci-dessus, audience `sts.amazonaws.com`, organisation GitHub `technorousseau`, dépôt `tcrcyclingclub`, environnement `production`. Nomme-le `tcr-github-deploy`. Ajoute cette politique en ligne (remplace la région, le compte et l'ID d'instance) :
-   ```json
-   {
-     "Version": "2012-10-17",
-     "Statement": [
-       { "Effect": "Allow", "Action": "ssm:SendCommand",
-         "Resource": [
-           "arn:aws:ec2:ca-central-1:<COMPTE>:instance/<ID_INSTANCE>",
-           "arn:aws:ssm:ca-central-1::document/AWS-RunShellScript"
-         ] },
-       { "Effect": "Allow", "Action": ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"], "Resource": "*" }
-     ]
-   }
-   ```
-   Attention : le numéro de compte s'écrit en 12 chiffres collés, sans tirets (ex. `123456789012`, pas `1234-5678-9012`).
+Dans les exemples ci-dessous, remplace `<COMPTE>` et `<ID_INSTANCE>` par ces valeurs.
 
-   Relation d'approbation (onglet **Trust relationships** > **Edit trust policy**). Ce dépôt reçoit de GitHub un `sub` au format à identifiants immuables (`propriétaire@ID/dépôt@ID`), pas le format court `repo:technorousseau/tcrcyclingclub:…` :
-   ```json
-   {
-     "Version": "2012-10-17",
-     "Statement": [{
-       "Effect": "Allow",
-       "Principal": { "Federated": "arn:aws:iam::<COMPTE>:oidc-provider/token.actions.githubusercontent.com" },
-       "Action": "sts:AssumeRoleWithWebIdentity",
-       "Condition": {
-         "StringEquals": {
-           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-           "token.actions.githubusercontent.com:sub": "repo:technorousseau@530059/tcrcyclingclub@1475605032:environment:production"
-         }
-       }
-     }]
-   }
-   ```
-   Si l'erreur `Not authorized to perform sts:AssumeRoleWithWebIdentity` revient, comparer ce `sub` avec celui du jeton réellement envoyé par GitHub (décoder le jeton OIDC dans une étape temporaire du workflow, sans jamais afficher le jeton lui-même).
-3. **GitHub > Settings > Environments** : crée l'environnement **production**, puis dans ses variables :
-   - `AWS_DEPLOY_ROLE_ARN` : l'ARN du rôle `tcr-github-deploy`
-   - `EC2_INSTANCE_ID` : l'ID de l'instance (`i-…`)
-4. **GitHub > Settings > Variables** (niveau dépôt) : `KEYSTATIC_GITHUB_APP_SLUG` (étape 4) et `UMAMI_WEBSITE_ID` (étape 5).
+### 3.1 Le serveur doit être géré par Systems Manager
 
-Chaque push sur `main` lance `.github/workflows/deploy.yml` : build de l'image, envoi sur ghcr.io, puis commande SSM sur le serveur (`git pull`, `docker compose pull web`, `up -d`, rechargement de Caddy). Le résultat est visible dans GitHub Actions et dans la console AWS (Systems Manager > Run Command). Aucun secret AWS n'est stocké dans GitHub.
+Le déploiement envoie ses commandes au serveur par **AWS Systems Manager (SSM)**. Se connecter par **EC2 Instance Connect** ne suffit pas : ce n'est pas Systems Manager.
+
+1. EC2 > Instances > coche l'instance > **Actions > Sécurité > Modifier le rôle IAM** (*Actions > Security > Modify IAM role*).
+2. Sans rôle : **Créer un rôle IAM** > service de confiance **AWS**, cas d'usage **EC2** > politique `AmazonSSMManagedInstanceCore` > nom `tcr-ec2-ssm`. Reviens à l'instance, choisis `tcr-ec2-ssm`, puis **Mettre à jour le rôle IAM**. Si un rôle existe déjà, ajoute-lui simplement la politique `AmazonSSMManagedInstanceCore`.
+3. Attends 5 à 10 minutes. Vérifie dans **Systems Manager > Fleet Manager** : l'instance doit être là avec *Ping de l'agent SSM : En ligne* (*Online*).
+
+Sans cette étape, le déploiement échoue avec `InvalidInstanceId: Instances not in a valid state for account` (code de sortie 254).
+
+### 3.2 Déclarer GitHub auprès d'AWS (fournisseur OIDC)
+
+IAM > **Fournisseurs d'identité** (*Identity providers*) > **Ajouter un fournisseur** :
+- type : **OpenID Connect** ;
+- URL du fournisseur : `https://token.actions.githubusercontent.com` ;
+- audience : `sts.amazonaws.com`.
+
+S'il existe déjà, vérifie seulement que l'audience `sts.amazonaws.com` est dans sa liste.
+
+### 3.3 Créer le rôle `tcr-github-deploy`
+
+Un rôle IAM a **deux politiques distinctes**, dans deux onglets différents. Les mélanger donne l'erreur *« Has prohibited field Principal »*.
+
+| Onglet du rôle | Sert à | Contient |
+| --- | --- | --- |
+| **Relations d'approbation** (*Trust relationships*) | dire **qui** peut utiliser le rôle (ici, GitHub) | `"Principal"` et `sts:AssumeRoleWithWebIdentity` |
+| **Autorisations** (*Permissions*) | dire **ce que** le rôle peut faire (ici, envoyer une commande au serveur) | `ssm:SendCommand` |
+
+**a) Relation d'approbation.** IAM > **Rôles** > **Créer un rôle** > **Politique d'approbation personnalisée** (*Custom trust policy*). Plus tard, pour la modifier : rôle > onglet **Relations d'approbation** > **Modifier la politique d'approbation**.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "Federated": "arn:aws:iam::<COMPTE>:oidc-provider/token.actions.githubusercontent.com" },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "repo:technorousseau@530059/tcrcyclingclub@1475605032:environment:production"
+      }
+    }
+  }]
+}
+```
+
+Attention au `sub` : pour ce dépôt, GitHub envoie un format **à identifiants immuables** (`propriétaire@ID/dépôt@ID`), et non le format court `repo:technorousseau/tcrcyclingclub:environment:production` qu'on voit dans la plupart des tutoriels. Avec le format court, AWS répond *« Not authorized to perform sts:AssumeRoleWithWebIdentity »*. Les deux nombres (530059 et 1475605032) sont les ID GitHub publics du compte et du dépôt : ils ne changent jamais, même si on renomme le dépôt.
+
+Ne coche aucune politique à l'étape suivante. Nomme le rôle `tcr-github-deploy`.
+
+**b) Autorisations.** Rôle `tcr-github-deploy` > onglet **Autorisations** > **Ajouter des autorisations > Créer une politique en ligne** > onglet **JSON**. Nomme la politique `tcr-deploy-ssm`.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ec2:ca-central-1:<COMPTE>:instance/<ID_INSTANCE>",
+        "arn:aws:ssm:ca-central-1::document/AWS-RunShellScript"
+      ] },
+    { "Effect": "Allow", "Action": ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"], "Resource": "*" }
+  ]
+}
+```
+
+Copie ensuite l'**ARN** du rôle, en haut de sa page (`arn:aws:iam::<COMPTE>:role/tcr-github-deploy`).
+
+### 3.4 Côté GitHub
+
+1. **Settings > Environments > New environment** : `production`, tout en minuscules.
+2. Dans cet environnement, section **Environment variables** (des *variables*, pas des *secrets*) :
+   - `AWS_DEPLOY_ROLE_ARN` : l'ARN du rôle, sans espace ;
+   - `EC2_INSTANCE_ID` : l'ID de l'instance (`i-…`).
+3. **Settings > Secrets and variables > Actions > Variables** (niveau dépôt) : `KEYSTATIC_GITHUB_APP_SLUG` (section 4) et `UMAMI_WEBSITE_ID` (section 5).
+
+### 3.5 Tester
+
+Onglet **Actions** > « Construire et déployer » > **Run workflow** sur `main` (un nouveau run vaut mieux qu'un *Re-run* d'un vieux run). Les jobs *build* puis *deploy* doivent passer au vert. Le job *deploy* lance sur le serveur `git pull`, `docker compose pull web`, `up -d` et le rechargement de Caddy. Le résultat est aussi visible dans **Systems Manager > Exécuter une commande** (*Run Command*). Aucun secret AWS n'est stocké dans GitHub.
+
+### 3.6 Dépannage du déploiement
+
+| Message dans le job *deploy* | Cause | Correctif |
+| --- | --- | --- |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | La relation d'approbation ne correspond pas à ce que GitHub envoie. | Vérifie le numéro de compte sans tirets, le fournisseur OIDC (3.2), le `sub` à identifiants immuables (3.3 a), le nom `production` et la variable `AWS_DEPLOY_ROLE_ARN`. |
+| `Has prohibited field Principal` (dans la console) | Relation d'approbation collée dans l'onglet **Autorisations**. | La coller dans **Relations d'approbation** (3.3). |
+| `InvalidInstanceId: Instances not in a valid state` (code 254) | Le serveur n'est pas géré par Systems Manager. | Section 3.1. |
+| `AccessDeniedException ... SendCommand` | Politique `tcr-deploy-ssm` absente, ou mauvais ID d'instance dedans. | Section 3.3 b. |
+
+Pour voir exactement ce que GitHub envoie à AWS, on peut ajouter temporairement au job *deploy* une étape qui décode le jeton OIDC et affiche ses champs (`iss`, `aud`, `sub`). Elle ne doit jamais afficher le jeton lui-même.
 
 ## 3 bis. Mettre à jour à la main (tant que la section 3 n'est pas faite)
 
 Après chaque fusion d'une PR :
 
 1. Attends que l'action **« Construire et déployer »** ait fini son étape *build* (coche verte dans l'onglet Actions, environ 3 minutes). L'étape *deploy* reste rouge tant que la section 3 n'est pas faite : c'est normal. Si tu mets à jour trop tôt, le serveur récupère l'ancienne image.
-2. Dans la console : EC2 > instance > Connect > Session Manager, puis `sudo -iu ubuntu` et :
+2. Dans la console : EC2 > instance > **Se connecter** (*Connect*) par *EC2 Instance Connect* ou *Session Manager*, puis `sudo -iu ubuntu` et :
 
 ```bash
 cd /opt/tcr && git pull && cd deploy && docker compose pull web && docker compose up -d && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
