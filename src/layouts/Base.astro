@@ -65,7 +65,7 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
   <body>
     <a class="skip sr-only" href="#contenu">Aller au contenu</a>
     <Header />
-    <main id="contenu" data-pagefind-body><slot /></main>
+    <main id="contenu" data-pagefind-body={noindex ? undefined : ''}><slot /></main>
     <Footer />
   </body>
 </html>
