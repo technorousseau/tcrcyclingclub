@@ -1,43 +1,28 @@
 ---
 import Base from '../layouts/Base.astro';
 import RouteCard from '../components/RouteCard.astro';
+import Hero from '../components/Hero.astro';
 import ArticleCard from '../components/ArticleCard.astro';
-import Profile from '../components/Profile.astro';
-import { getArticles, fmtNum } from '../lib/site';
-import { readGpx } from '../lib/gpx';
-import { DISCIPLINES } from '../content.config';
+import { getArticles } from '../lib/site';
 
 const all = await getArticles();
 const trajets = all.filter((a) => a.data.trajet);
+// Trajet par défaut : celui coché « Trajet par défaut de l'accueil » (sinon le plus récent).
 const featured = trajets.find((a) => a.data.featured) ?? trajets[0];
-const fs = featured ? readGpx(featured.data.trajet!.gpx) : null;
+// Trajets cibles par région, du plus récent au plus ancien (le premier qui correspond gagne).
+const cibles = trajets.filter((a) => a !== featured && a.data.trajet!.regionsCiblees.length > 0);
 const articles = all.filter((a) => !a.data.trajet).slice(0, 6);
 const portraits = all.filter((a) => a.data.category === 'portraits').slice(0, 3);
 ---
 <Base>
-  {featured && (
-    <section class="hero">
-      <div class="txt">
-        <svg class="topo" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          {Array.from({ length: 14 }, (_, k) => {
-            const r0 = 20 + k * 22;
-            const d = Array.from({ length: 65 }, (_, a) => { const t = (a / 64) * Math.PI * 2; const w = 1 + 0.18 * Math.sin(t * 3 + k * 0.6) + 0.08 * Math.sin(t * 7 + k); return `${a ? 'L' : 'M'}${(260 + Math.cos(t) * r0 * w * 1.2).toFixed(1)} ${(160 + Math.sin(t) * r0 * w).toFixed(1)}`; }).join('') + 'Z';
-            return <path d={d} />;
-          })}
-        </svg>
-        <div class="top">
-          <div class="kicker">Sortie à faire · {DISCIPLINES[featured.data.trajet!.discipline]}</div>
-          <h1><a href={`/${featured.id}/`}>{featured.data.title}</a></h1>
-          <p>{featured.data.description}</p>
-        </div>
-        {fs && <dl class="stats mono"><div><dt>Distance</dt><dd>{fmtNum(fs.distanceKm)} km</dd></div><div><dt>D+</dt><dd>{fmtNum(fs.gainM)} m</dd></div><div><dt>Alt. max</dt><dd>{fmtNum(fs.maxEle)} m</dd></div></dl>}
-      </div>
-      <a class="pic" href={`/${featured.id}/`} aria-hidden="true" tabindex="-1">
-        {featured.data.cover && <img src={featured.data.cover} alt="" fetchpriority="high" />}
-        {fs && <Profile profile={fs.profile} w={600} h={90} fill="rgba(29,68,52,.85)" stroke="var(--bib)" class="prof" />}
-      </a>
-    </section>
-  )}
+  {featured && <Hero featured={featured} />}
+
+  {/* Accueil personnalisé par région : un trajet par région ciblée (Keystatic > Régions ciblées).
+      Le navigateur demande sa région à /api/region/ et remplace le bloc par défaut si un trajet la vise. */}
+  {cibles.map((a) => (
+    <template data-regions={a.data.trajet!.regionsCiblees.join(',')} data-trajet={a.id}><Hero featured={a} /></template>
+  ))}
+  {featured && cibles.length > 0 && <template data-carte-defaut><RouteCard a={featured} /></template>}
 
   <section class="wrap section">
     <div class="section-head"><h2>Trajets du club</h2><a href="/trajets/">Voir les {trajets.length} trajets →</a></div>
@@ -60,26 +45,42 @@ const portraits = all.filter((a) => a.data.category === 'portraits').slice(0, 3)
 </Base>
 
 <style>
-  .hero { display: grid; grid-template-columns: 1.05fr 1fr; min-height: 460px; }
-  .txt { position: relative; overflow: hidden; background: var(--pine); color: var(--snow); padding: 52px max(20px, env(safe-area-inset-left, 0px)) 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
-  .topo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .16; fill: none; stroke: var(--snow); stroke-width: 1.2; pointer-events: none; }
-  .top, .stats { position: relative; max-width: 620px; }
-  .kicker { color: var(--peach); }
-  h1 { font-size: clamp(38px, 5.4vw, 66px); font-weight: 800; line-height: .98; letter-spacing: -0.03em; margin: 10px 0 14px; }
-  h1 a { text-decoration: none; color: inherit; }
-  .top p { margin: 0; opacity: .85; max-width: 52ch; }
-  .stats { display: flex; gap: 30px; margin: 0; flex-wrap: wrap; }
-  .stats div { display: flex; flex-direction: column-reverse; }
-  .stats dt { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
-  .stats dd { margin: 0; font-size: 28px; font-weight: 500; }
-  .pic { position: relative; min-height: 300px; display: block; background: var(--fog); }
-  .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .pic :global(.prof) { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 90px; }
   .split { background: var(--paper); border-block: 1px solid var(--fog); padding-block: 48px; }
   .split-in { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
   .quotes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
   .quotes blockquote { margin: 0; border-left: 3px solid var(--bib); padding-left: 16px; }
   .quotes a { font: italic 400 23px/1.3 var(--f-quote); text-decoration: none; }
   .quotes cite { display: block; font-style: normal; font-size: 12px; color: var(--ink-soft); margin-top: 10px; }
-  @media (max-width: 860px) { .hero, .split-in, .quotes { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .split-in, .quotes { grid-template-columns: 1fr; } }
 </style>
+
+<script>
+  import { suivre } from '../lib/suivi';
+  const modeles = [...document.querySelectorAll<HTMLTemplateElement>('template[data-regions]')];
+
+  async function regions(): Promise<string[]> {
+    try { const r = JSON.parse(sessionStorage.getItem('tcr-region') ?? 'null'); if (Array.isArray(r)) return r; } catch { /* rien */ }
+    const r = await fetch('/api/region/').then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const codes: string[] = Array.isArray(r?.regions) ? r.regions : [];
+    try { sessionStorage.setItem('tcr-region', JSON.stringify(codes)); } catch { /* navigation privée */ }
+    return codes;
+  }
+
+  if (modeles.length) {
+    regions().then((codes) => {
+      for (const code of codes) {
+        const m = modeles.find((t) => t.dataset.regions!.split(',').includes(code));
+        if (!m) continue;
+        const actuel = document.querySelector('[data-hero]');
+        if (!actuel) return;
+        actuel.replaceWith(m.content.cloneNode(true));
+        // Si ce trajet était déjà dans la grille « Trajets du club », on y met le trajet par défaut à sa place.
+        const carte = document.querySelector(`.route[data-trajet="${m.dataset.trajet}"]`);
+        const defaut = document.querySelector<HTMLTemplateElement>('template[data-carte-defaut]');
+        if (carte && defaut) carte.replaceWith(defaut.content.cloneNode(true));
+        suivre('accueil-region', { region: code, trajet: m.dataset.trajet! });
+        return;
+      }
+    });
+  }
+</script>

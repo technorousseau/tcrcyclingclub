@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { REGION_CODES } from './lib/regions';
 
 export const CATEGORIES = {
   trajets: 'Trajets',
@@ -39,6 +40,7 @@ const articles = defineCollection({
         strava: z.string().url().optional().nullable().transform((v) => v || undefined),
         depart: z.string().optional(),
         region: z.string().optional(),
+        regionsCiblees: z.array(z.enum(REGION_CODES)).default([]),
       }).optional(),
     ),
     faq: z.array(z.object({ q: z.string(), r: z.string() })).default([]),

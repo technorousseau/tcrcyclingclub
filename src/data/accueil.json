@@ -1,0 +1,16 @@
+{
+  "premiereVisite": {
+    "actif": true,
+    "titre": "Première fois dans le peloton?",
+    "texte": "Bienvenue au TCR! Ici, on parle de trajets, de gravelle, de bouette pis de santé du cycliste, sans se prendre trop au sérieux. Pour pas manquer la sortie du dimanche, embarque dans l'infolettre.",
+    "bouton": "Je m'abonne",
+    "lien": "#infolettre"
+  },
+  "retour": {
+    "actif": false,
+    "titre": "Re-bonjour!",
+    "texte": "Content de te revoir. Le trajet de la semaine t'attend, les jambes, elles, on sait pas.",
+    "bouton": "Voir les trajets",
+    "lien": "/trajets/"
+  }
+}

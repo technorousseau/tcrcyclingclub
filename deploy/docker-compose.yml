@@ -4,7 +4,23 @@ services:
     image: ghcr.io/technorousseau/tcrcyclingclub:latest
     restart: unless-stopped
     env_file: .env
+    environment:
+      GEOIP_DB: /geoip/GeoLite2-City.mmdb
+    volumes:
+      - geoip:/geoip:ro
     expose: ["4321"]
+
+  # Base GeoIP locale pour personnaliser l'accueil par région (/api/region/).
+  # Aucune IP n'est envoyée à l'extérieur : seule la base est téléchargée, une fois par semaine.
+  geoip:
+    image: alpine:3.22
+    restart: unless-stopped
+    environment:
+      MAXMIND_LICENSE_KEY: ${MAXMIND_LICENSE_KEY:-}
+    volumes:
+      - ./geoip-maj.sh:/geoip-maj.sh:ro
+      - geoip:/geoip
+    command: ["/bin/sh", "/geoip-maj.sh"]
 
   caddy:
     image: caddy:2.10-alpine
@@ -38,6 +54,7 @@ services:
     volumes: [umami_db:/var/lib/postgresql/data]
 
 volumes:
+  geoip:
   caddy_data:
   caddy_config:
   umami_db:

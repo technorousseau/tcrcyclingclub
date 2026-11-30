@@ -162,6 +162,27 @@ Au quotidien : Articles / Hebdos / Pages ; pour un trajet, coche « Cet article 
   Après 5 à 10 minutes, *Vérifier*, puis *Sitemaps* > soumets `sitemap-index.xml`. Aucun code à ajouter au site ; les anciennes URL WordPress redirigent déjà (301) vers les nouvelles.
 - **Bing Webmaster Tools** : importe la propriété depuis Search Console (Bing alimente aussi ChatGPT Search et Copilot, utile pour le GEO).
 
+## 5 bis. Heatmaps et accueil personnalisé
+
+**Heatmaps (Umami).** Le site charge `recorder.js` d'Umami en plus de `script.js`. Il ne capte rien tant que ce n'est pas activé dans Umami :
+
+1. https://stats.tcrcyclingclub.com > *Settings > Websites* > TCR > *Edit*, section des enregistrements (*Heatmaps / Replays*, le nom exact varie selon la version).
+2. Active **Heatmaps**. Mets l'échantillonnage (*sample rate*) à **100 %** : avec le trafic du club, 15 % (la valeur par défaut) donnerait des cartes presque vides.
+3. Laisse **Replays désactivé** : l'enregistrement de sessions n'est pas couvert par la politique de confidentialité. Si un jour tu l'actives, mets le masquage au niveau le plus strict et ajoute-le à la politique.
+4. Les cartes apparaissent dans l'onglet *Heatmaps* du site après quelques visites (clics et profondeur de défilement, page par page).
+
+**Accueil personnalisé par région.** Le service `geoip` (petit conteneur Alpine) télécharge une base GeoLite2-City (~50 Mo) dans le volume `geoip` au premier démarrage, puis la rafraîchit chaque semaine. Le site la lit en mémoire pour `/api/region/`. Rien à faire : `git pull` + `docker compose up -d` (fait par le déploiement auto ou `tcr-maj`) démarre le service. Pour vérifier :
+
+```bash
+cd /opt/tcr/deploy
+docker compose logs --tail=5 geoip          # « [geoip] base mise à jour »
+curl -s https://tcrcyclingclub.com/api/region/   # ex. {"regions":["monteregie","quebec"]}
+```
+
+Par défaut, la base vient de la même redistribution gratuite que celle d'Umami. Pour la prendre directement chez MaxMind (optionnel, compte gratuit sur maxmind.com > *GeoLite2 Free*), ajoute `MAXMIND_LICENSE_KEY=…` dans `/opt/tcr/deploy/.env`, puis `docker compose up -d geoip`.
+
+Dans Keystatic, chaque trajet a maintenant **Régions ciblées** (choix multiples) et la case **Trajet par défaut de l'accueil**. Le visiteur voit le trajet le plus récent qui vise sa région précise (ex. Estrie), sinon sa grande zone (ex. Tout le Québec, Hors Québec), sinon le trajet par défaut. Le mot de bienvenue (première visite) et celui du visiteur qui revient se règlent dans **Accueil · Personnalisation**. Umami compte les événements `premiere-visite`, `visite-retour` et `accueil-region` (onglet *Events*).
+
 ## 6. Mailchimp
 
 - Audience > Settings > Audience name and defaults : récupère l'**Audience ID**, active **double opt-in** et ajoute l'adresse postale du club (exigée par la LCAP).
@@ -183,5 +204,7 @@ Au quotidien : Articles / Hebdos / Pages ; pour un trajet, coche « Cet article 
 | Autre erreur d'abonnement | Clé ou audience invalide | `docker compose logs --tail=20 web \| grep -i mailchimp` |
 | Keystatic : `Key on object value "…" is not allowed` | Champ du fichier absent du formulaire Keystatic | Ajouter le champ dans `keystatic.config.tsx` (corrigé pour tous les contenus migrés) |
 | Stats Umami vides | `UMAMI_WEBSITE_ID` absent au build, DNT ou bloqueur | Section 5 |
+| Heatmaps vides | Heatmaps pas activées dans Umami, échantillonnage trop bas, ou DNT | Section 5 bis |
+| L'accueil montre toujours le trajet par défaut | Base GeoIP pas encore téléchargée, ou aucun trajet ne vise ta région | `docker compose logs geoip`, puis `curl -s https://tcrcyclingclub.com/api/region/` (section 5 bis) |
 | Action GitHub : *deploy* rouge « Credentials could not be loaded » | Section 3 pas encore faite | Faire la section 3 ; en attendant, section 3 bis |
 

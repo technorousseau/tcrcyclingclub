@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SITE } from '../lib/site';
-const maj = '29 novembre 2026';
+const maj = '30 novembre 2026';
 ---
 <Base title="Politique de confidentialité" description="Comment le TCR Cycling Club protège tes renseignements personnels, conformément à la Loi 25 (Québec) et au RGPD.">
   <article class="wrap section prose">
@@ -14,6 +14,7 @@ const maj = '29 novembre 2026';
       <li>On recueille le minimum : ton courriel si tu t'abonnes à l'infolettre, et ton nom et ton adresse si tu commandes à la boutique. Rien d'autre.</li>
       <li>Aucun cookie publicitaire, aucun pixel Facebook, aucun Google Analytics.</li>
       <li>Les vidéos YouTube ne se chargent que si tu cliques dessus.</li>
+      <li>L'accueil peut te montrer un trajet proche de chez vous, selon ta région approximative. Ton adresse IP n'est jamais conservée pour ça.</li>
       <li>Tu peux te désabonner en un clic et demander l'accès ou la suppression de tes données en tout temps.</li>
     </ul>
 
@@ -24,7 +25,8 @@ const maj = '29 novembre 2026';
     <ul>
       <li><strong>Infolettre :</strong> ton adresse courriel, la date, la source et l'adresse IP de ton inscription, ainsi que la preuve de ta confirmation (double opt-in). But : t'envoyer l'infolettre et prouver ton consentement.</li>
       <li><strong>Commandes à la boutique :</strong> ton nom, ton courriel, ton adresse de livraison et le détail de ta commande, que tu nous envoies toi-même par courriel. But : traiter et expédier ta commande, et tenir les registres comptables exigés par la loi (conservés 6 ans, puis détruits). Si tu paies par carte, le paiement est traité par Stripe : le club ne reçoit jamais ton numéro de carte.</li>
-      <li><strong>Statistiques de visite :</strong> mesure d'audience anonyme et sans cookie (Umami, hébergé par le club). Aucune donnée ne permet de t'identifier, de te localiser ou de te profiler.</li>
+      <li><strong>Statistiques de visite :</strong> mesure d'audience anonyme et sans cookie (Umami, hébergé par le club sur nos serveurs au Canada) : pages vues, provenance, type d'appareil et région approximative. Sur une partie des visites, Umami note aussi la position des clics et jusqu'où tu fais défiler la page, pour produire des cartes de chaleur (heatmaps). Aucun enregistrement de session, aucune frappe au clavier ni aucun contenu de formulaire n'est capté. Aucune donnée ne permet de t'identifier ou de te profiler. Si ton navigateur envoie le signal « Ne pas me pister » (Do Not Track), rien n'est mesuré.</li>
+      <li><strong>Accueil personnalisé par région :</strong> quand tu ouvres l'accueil, ton adresse IP est comparée, en mémoire, à une base de géolocalisation installée sur notre serveur (GeoLite2 de MaxMind) pour estimer ta région (ex. « Estrie » ou « Ontario ») et te montrer un trajet du coin. L'IP n'est ni enregistrée ni transmise à qui que ce soit ; seul le nom de la région est renvoyé à ton navigateur, qui le garde jusqu'à la fermeture de l'onglet. But : te proposer un contenu pertinent. Cette estimation ne sert à rien d'autre.</li>
       <li><strong>Journaux du serveur :</strong> adresse IP et page demandée, conservés 14 jours pour la sécurité du site.</li>
     </ul>
 
@@ -35,7 +37,9 @@ const maj = '29 novembre 2026';
     <p>Le site est hébergé sur des serveurs Amazon Web Services situés au Canada (région ca-central-1, Montréal). L'infolettre est envoyée avec Mailchimp (Intuit), dont les serveurs sont situés aux États-Unis. Avant ce transfert, le club a réalisé une évaluation des facteurs relatifs à la vie privée et a conclu une entente de traitement des données (DPA) avec Intuit, comprenant les clauses contractuelles types pour les personnes visées par le RGPD. Les paiements par carte de la boutique sont traités par Stripe, Inc. (États-Unis), sur sa propre page sécurisée, selon sa politique de confidentialité. Tes renseignements ne sont jamais vendus ni partagés à des fins publicitaires.</p>
 
     <h2>Cookies et témoins</h2>
-    <p>Le site ne dépose aucun témoin par défaut. Le bouton « Payer par carte » de la boutique t'envoie sur la page de paiement de Stripe, qui dépose ses propres témoins nécessaires à la sécurité du paiement. Si tu cliques sur une vidéo, elle se charge depuis youtube-nocookie.com, le domaine à confidentialité renforcée de YouTube, qui est soumis à la politique de Google.</p>
+    <p>Le site ne dépose aucun témoin par défaut. Pour ne pas te répéter le mot de bienvenue à chaque page, ton navigateur garde un simple marqueur « déjà venu » dans son stockage local (<code>tcr-deja-venu</code>), ainsi que ta région estimée et le fait que le mot a été affiché, le temps de la visite seulement (<code>tcr-region</code>, <code>tcr-mot-vu</code>). Ces marqueurs ne contiennent aucun identifiant, ne sont jamais envoyés au serveur et s'effacent avec les données de navigation de ton navigateur. Le bouton « Payer par carte » de la boutique t'envoie sur la page de paiement de Stripe, qui dépose ses propres témoins nécessaires à la sécurité du paiement. Si tu cliques sur une vidéo, elle se charge depuis youtube-nocookie.com, le domaine à confidentialité renforcée de YouTube, qui est soumis à la politique de Google.</p>
+
+    <p class="mono" style="font-size:13px">Ce site utilise des données GeoLite2 créées par MaxMind, disponibles sur <a href="https://www.maxmind.com" rel="noopener">maxmind.com</a>.</p>
 
     <h2>Conservation</h2>
     <p>Ton courriel est conservé tant que tu es abonné. Après un désabonnement, on garde seulement la preuve du retrait de consentement pendant 3 ans, puis elle est supprimée.</p>

@@ -9,7 +9,7 @@ const { a } = Astro.props;
 const t = a.data.trajet!;
 const s = readGpx(t.gpx);
 ---
-<article class="route">
+<article class="route" data-trajet={a.id}>
   <a href={`/${a.id}/`} class="ph">{a.data.cover && <img src={a.data.cover} alt={a.data.coverAlt ?? ''} loading="lazy" decoding="async" />}</a>
   <div class="b">
     <div class="kicker">{DISCIPLINES[t.discipline]}</div>
