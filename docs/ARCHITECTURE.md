@@ -211,7 +211,7 @@ Il n'y a ni panier, ni inventaire, ni compte client : c'est toi l'inventaire.
 
 Avantages : aucun script Mailchimp sur le site (donc aucun traceur), la clé API reste sur le serveur, et le fournisseur est interchangeable : `NEWSLETTER_PROVIDER=listmonk` dans `.env` bascule vers Listmonk (auto-hébergeable) sans toucher au site.
 
-Le gabarit courriel assorti au site est dans `email/infolettre-mailchimp.html` (à coller dans Mailchimp comme template « code your own »). Rythme prévu : un trajet + un article chaque dimanche.
+Le gabarit de l'Hebdo est dans `email/infolettre-mailchimp.html` (blocs répétables `mc:repeatable` + jetons `{{...}}` remplis par le script de l'hebdo), le courriel de bienvenue dans `email/bienvenue.html`. Les pages de retour du parcours (`/infolettre/merci/`, `/confirme/`, `/desabonne/`, `/profil/`, `/erreur/`) sont sur le site, et Mailchimp y redirige. Un ancien abonné désabonné qui se réinscrit repasse en *pending* (nouvelle double confirmation). Réglages Mailchimp pas à pas (français, couleurs, redirections, suivi désactivé) : [INFOLETTRE-MAILCHIMP.md](INFOLETTRE-MAILCHIMP.md).
 
 **Au quotidien.**
 - Écrire l'infolettre : Mailchimp > *Campaigns* > template TCR. Segmente par tag au besoin (`source:accueil`, `ancien-site`…).
