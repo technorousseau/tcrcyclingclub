@@ -2,12 +2,15 @@
 	email {$ACME_EMAIL}
 }
 
+import /etc/caddy/blocage-pays.caddy
+
 www.tcrcyclingclub.com {
 	redir https://tcrcyclingclub.com{uri} permanent
 }
 
 tcrcyclingclub.com {
 	encode zstd gzip
+	import blocage_pays
 	import /etc/caddy/redirects.caddy
 
 	header {
@@ -31,5 +34,6 @@ tcrcyclingclub.com {
 }
 
 stats.tcrcyclingclub.com {
+	import blocage_pays
 	reverse_proxy umami:3000
 }

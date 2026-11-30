@@ -21,9 +21,16 @@ services:
       - ./geoip-maj.sh:/geoip-maj.sh:ro
       - geoip:/geoip
     command: ["/bin/sh", "/geoip-maj.sh"]
+    healthcheck:
+      test: ["CMD", "test", "-s", "/geoip/GeoLite2-City.mmdb"]
+      interval: 10s
+      retries: 30
+      start_period: 5m
 
   caddy:
-    image: caddy:2.10-alpine
+    # Caddy avec le module de blocage par pays (construit sur le serveur, voir caddy/Dockerfile).
+    image: tcr-caddy:2.10-geo
+    build: ./caddy
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
@@ -31,9 +38,15 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./redirects.caddy:/etc/caddy/redirects.caddy:ro
+      - ./blocage-pays.caddy:/etc/caddy/blocage-pays.caddy:ro
+      - geoip:/geoip:ro
       - caddy_data:/data
       - caddy_config:/config
-    depends_on: [web, umami]
+    depends_on:
+      web: { condition: service_started }
+      umami: { condition: service_started }
+      # Caddy refuse de démarrer sans la base GeoIP : on attend qu'elle soit téléchargée.
+      geoip: { condition: service_healthy }
 
   umami:
     image: ghcr.io/umami-software/umami:postgresql-latest
