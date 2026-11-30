@@ -20,7 +20,7 @@ redir /tcr-cycling-club-publications/ /articles/ permanent
 redir /articles-tcr/ /articles/ permanent
 redir /sante/ /categorie/sante/ permanent
 redir /chroniques-attiliennes/ /categorie/chroniques/ permanent
-redir /tcr-cycling-club-evenements/ /trajets/ permanent
+redir /tcr-cycling-club-evenements/ /calendrier/ permanent
 redir /privacy-policy/ /confidentialite/ permanent
 redir /boutique-en-ligne-du-magazine-tcr/ / permanent
 redir /panier/ /boutique/ permanent

@@ -85,4 +85,27 @@ const produits = defineCollection({
   }),
 });
 
-export const collections = { articles, hebdos, pages, produits };
+export const TYPES_EVENEMENT = {
+  gravel: 'Gravel',
+  route: 'Route',
+  mtb: 'MTB',
+  'course-a-pied': 'Course à pied',
+  trail: 'Trail',
+} as const;
+
+const evenements = defineCollection({
+  loader: glob({ pattern: '**/*.mdoc', base: './src/content/evenements' }),
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+    dateFin: z.coerce.date().optional(),
+    type: z.enum(['gravel', 'route', 'mtb', 'course-a-pied', 'trail']),
+    lieu: z.string(),
+    lien: z.string().url().optional(),
+    distance: z.string().optional(),
+    description: z.string().optional(),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { articles, hebdos, pages, produits, evenements };
