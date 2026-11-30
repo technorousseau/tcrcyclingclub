@@ -101,7 +101,26 @@ Tout se fait dans la console AWS, une seule fois.
      ]
    }
    ```
-   Vérifie que la relation d'approbation contient bien `"token.actions.githubusercontent.com:sub": "repo:technorousseau/tcrcyclingclub:environment:production"`.
+   Attention : le numéro de compte s'écrit en 12 chiffres collés, sans tirets (ex. `123456789012`, pas `1234-5678-9012`).
+
+   Relation d'approbation (onglet **Trust relationships** > **Edit trust policy**). Ce dépôt reçoit de GitHub un `sub` au format à identifiants immuables (`propriétaire@ID/dépôt@ID`), pas le format court `repo:technorousseau/tcrcyclingclub:…` :
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Effect": "Allow",
+       "Principal": { "Federated": "arn:aws:iam::<COMPTE>:oidc-provider/token.actions.githubusercontent.com" },
+       "Action": "sts:AssumeRoleWithWebIdentity",
+       "Condition": {
+         "StringEquals": {
+           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+           "token.actions.githubusercontent.com:sub": "repo:technorousseau@530059/tcrcyclingclub@1475605032:environment:production"
+         }
+       }
+     }]
+   }
+   ```
+   Si l'erreur `Not authorized to perform sts:AssumeRoleWithWebIdentity` revient, comparer ce `sub` avec celui du jeton réellement envoyé par GitHub (décoder le jeton OIDC dans une étape temporaire du workflow, sans jamais afficher le jeton lui-même).
 3. **GitHub > Settings > Environments** : crée l'environnement **production**, puis dans ses variables :
    - `AWS_DEPLOY_ROLE_ARN` : l'ARN du rôle `tcr-github-deploy`
    - `EC2_INSTANCE_ID` : l'ID de l'instance (`i-…`)
