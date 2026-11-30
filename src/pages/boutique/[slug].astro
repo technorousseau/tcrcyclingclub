@@ -1,0 +1,107 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { SITE, getProduits, fmtPrix } from '../../lib/site';
+import reglages from '../../data/boutique.json';
+
+export async function getStaticPaths() {
+  return (await getProduits()).map((p) => ({ params: { slug: p.id }, props: { p } }));
+}
+const { p } = Astro.props;
+const d = p.data;
+const { Content } = await render(p);
+const url = `${SITE.url}/boutique/${p.id}/`;
+const photos = [d.photo, ...d.photos].filter(Boolean) as string[];
+const courriel = reglages.courriel.trim();
+const sujet = `Commande boutique TCR : ${d.title}`;
+const corps = (taille = '') =>
+  `Salut le TCR!\n\nJe veux commander :\n- Produit : ${d.title} (${fmtPrix(d.prix)})\n${d.tailles.length ? `- Taille : ${taille || '(à préciser)'}\n` : ''}- Quantité : 1\n\nNom :\nAdresse de livraison (ou « je le récupère à une sortie ») :\n\nPaiement : virement Interac\n`;
+const mailto = (t = '') => `mailto:${courriel}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps(t))}`;
+const jsonld = [{
+  '@context': 'https://schema.org', '@type': 'Product', name: d.title, description: d.description, url,
+  image: photos.map((x) => new URL(x, SITE.url).href),
+  brand: { '@type': 'Brand', name: SITE.name },
+  offers: { '@type': 'Offer', price: d.prix, priceCurrency: 'CAD', url, availability: d.epuise ? 'https://schema.org/OutOfStock' : d.surCommande ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock', seller: { '@id': `${SITE.url}/#club` } },
+}, {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Accueil', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Boutique', item: `${SITE.url}/boutique/` },
+    { '@type': 'ListItem', position: 3, name: d.title, item: url },
+  ],
+}];
+---
+<Base title={d.title} description={d.description} image={d.photo} jsonld={jsonld}>
+  <section class="wrap section prod">
+    <div class="gal">
+      {photos.length ? photos.map((src, i) => <img src={src} alt={i === 0 ? d.title : ''} loading={i ? 'lazy' : 'eager'} />) : <div class="ph" />}
+    </div>
+    <div class="info">
+      <a class="kicker" href="/boutique/">← Boutique</a>
+      <h1>{d.title}</h1>
+      <p class="prix mono">{fmtPrix(d.prix)}</p>
+      <p class="desc">{d.description}</p>
+      {d.surCommande && !d.epuise && <p class="note mono">{reglages.delaiSurCommande}</p>}
+
+      {d.epuise ? (
+        <p class="out">Épuisé pour l'instant. Écris-nous{courriel && <> à <a href={`mailto:${courriel}?subject=${encodeURIComponent(`Avis de retour : ${d.title}`)}`}>{courriel}</a></>} pour être averti du retour.</p>
+      ) : (
+        <form class="buy" data-buy data-subject={sujet} data-email={courriel}>
+          {d.tailles.length > 0 && (
+            <label>Taille
+              <select name="taille" required>
+                <option value="">Choisis…</option>
+                {d.tailles.map((t) => <option>{t}</option>)}
+              </select>
+            </label>
+          )}
+          <label>Quantité <input name="qte" type="number" min="1" max="20" value="1" /></label>
+          {courriel ? <a class="btn" href={mailto()} data-mail>Commander (virement Interac)</a> : <p class="note">Commandes bientôt ouvertes.</p>}
+          {d.stripe && <a class="btn ghost" href={d.stripe} rel="noopener">Payer par carte</a>}
+          <p class="small">{reglages.interac}</p>
+          {d.stripe && <p class="small">Le paiement par carte se fait sur la page sécurisée de Stripe ; le club ne voit jamais ton numéro de carte. Indique ta taille sur la page de paiement.</p>}
+        </form>
+      )}
+
+      <div class="prose more"><Content /></div>
+      <p class="small"><strong>Livraison :</strong> {reglages.livraison} · <a href="/conditions-de-vente/">Conditions de vente et retours</a></p>
+    </div>
+  </section>
+</Base>
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-buy]').forEach((f) => {
+    const a = f.querySelector<HTMLAnchorElement>('[data-mail]');
+    if (!a) return;
+    const build = () => {
+      const t = (f.elements.namedItem('taille') as HTMLSelectElement | null)?.value || '';
+      const q = (f.elements.namedItem('qte') as HTMLInputElement).value || '1';
+      const u = new URL(a.href.replace(/^mailto:/, 'http://x/'));
+      let body = u.searchParams.get('body') || '';
+      body = body.replace(/- Taille : .*\n/, t ? `- Taille : ${t}\n` : '- Taille : (à préciser)\n').replace(/- Quantité : .*\n/, `- Quantité : ${q}\n`);
+      a.href = `mailto:${f.dataset.email}?subject=${encodeURIComponent(f.dataset.subject!)}&body=${encodeURIComponent(body)}`;
+    };
+    f.addEventListener('change', build);
+    a.addEventListener('click', (e) => {
+      const sel = f.elements.namedItem('taille') as HTMLSelectElement | null;
+      if (sel && !sel.value) { e.preventDefault(); sel.reportValidity(); return; }
+      build();
+    });
+  });
+</script>
+<style>
+  .prod { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: start; }
+  .gal { display: grid; gap: 12px; }
+  .gal img, .ph { width: 100%; border-radius: var(--radius); background: var(--fog); }
+  .ph { aspect-ratio: 1; }
+  h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 800; margin: 8px 0 6px; }
+  .prix { font-size: 22px; color: var(--bib-dark); margin: 0 0 14px; }
+  .desc { font-size: 18px; margin: 0 0 14px; }
+  .note { color: var(--pine); font-size: 13px; }
+  .out { padding: 14px 16px; background: var(--paper); border-left: 3px solid var(--bib); }
+  .buy { display: grid; gap: 12px; margin: 18px 0 24px; padding: 20px; background: var(--paper); border: 1px solid var(--fog); border-radius: var(--radius); }
+  .buy label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+  .buy select, .buy input { font: 400 16px var(--f-text); padding: 10px; border: 1px solid var(--fog); border-radius: 6px; background: #fff; max-width: 220px; }
+  .buy .btn { justify-content: center; }
+  .small { font-size: 13px; color: var(--ink-soft); margin: 0; }
+  .more { margin: 0 0 18px; font-size: 17px; }
+  @media (max-width: 860px) { .prod { grid-template-columns: 1fr; gap: 24px; } }
+</style>

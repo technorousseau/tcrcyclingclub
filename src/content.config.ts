@@ -68,4 +68,21 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { articles, hebdos, pages };
+const produits = defineCollection({
+  loader: glob({ pattern: '**/*.mdoc', base: './src/content/produits' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    prix: z.number(),
+    photo: z.string().optional(),
+    photos: z.array(z.string()).default([]),
+    tailles: z.array(z.string()).default([]),
+    surCommande: z.boolean().default(false),
+    epuise: z.boolean().default(false),
+    stripe: z.string().optional(),
+    ordre: z.number().default(10),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { articles, hebdos, pages, produits };

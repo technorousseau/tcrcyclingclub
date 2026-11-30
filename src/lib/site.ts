@@ -28,3 +28,13 @@ export const fmtDate = (d: Date) =>
 export const readingMinutes = (body = '') => Math.max(1, Math.round(body.split(/\s+/).length / 220));
 
 export const fmtNum = (n: number) => new Intl.NumberFormat('fr-CA').format(n);
+
+export type Produit = CollectionEntry<'produits'>;
+
+export async function getProduits() {
+  const all = await getCollection('produits', (p) => !p.data.draft);
+  return all.sort((a, b) => a.data.ordre - b.data.ordre || a.data.title.localeCompare(b.data.title, 'fr'));
+}
+
+export const fmtPrix = (n: number) =>
+  new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);

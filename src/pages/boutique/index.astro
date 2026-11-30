@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getProduits, fmtPrix } from '../../lib/site';
+import reglages from '../../data/boutique.json';
+const produits = await getProduits();
+---
+<Base title="Boutique" description="Les bas du TCR et les trucs qu'on fabrique nous-mêmes. Paiement par virement Interac ou par carte.">
+  <section class="wrap section">
+    <p class="kicker">Boutique du club</p>
+    <h1 class="pt">Le stock du peloton</h1>
+    <p class="lead">Des bas, des sacoches et autres trucs qu'on fabrique entre deux sorties. Pas de multinationale, juste le club. Paiement par virement Interac ou par carte.</p>
+
+    {produits.length === 0 ? (
+      <p class="empty">La boutique ouvre bientôt. Abonne-toi à l'infolettre pour savoir quand.</p>
+    ) : (
+      <div class="grid-3">
+        {produits.map((p) => (
+          <a class="prod" href={`/boutique/${p.id}/`}>
+            <div class="ph">
+              {p.data.photo && <img src={p.data.photo} alt="" loading="lazy" decoding="async" />}
+              {p.data.epuise && <span class="badge">Épuisé</span>}
+              {!p.data.epuise && p.data.surCommande && <span class="badge alt">Sur commande</span>}
+            </div>
+            <h2>{p.data.title}</h2>
+            <p class="prix mono">{fmtPrix(p.data.prix)}</p>
+          </a>
+        ))}
+      </div>
+    )}
+
+    <div class="infos">
+      <div><h2>Livraison</h2><p>{reglages.livraison}</p></div>
+      <div><h2>Paiement</h2><p>{reglages.interac}</p></div>
+      <div><h2>Les petits caractères</h2><p><a href="/conditions-de-vente/">Conditions de vente, retours et échanges</a></p></div>
+    </div>
+  </section>
+</Base>
+<style>
+  .pt { font-size: clamp(36px, 5vw, 56px); font-weight: 800; margin: 6px 0 10px; }
+  .lead { color: var(--ink-soft); margin: 0 0 28px; max-width: 60ch; }
+  .empty { padding: 32px; background: var(--paper); border: 1px dashed var(--fog); border-radius: var(--radius); }
+  .prod { text-decoration: none; display: block; }
+  .ph { position: relative; aspect-ratio: 1; background: var(--fog); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+  .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+  .prod:hover .ph img { transform: scale(1.03); }
+  .badge { position: absolute; top: 12px; left: 12px; background: var(--ink); color: var(--snow); font: 500 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; padding: 5px 9px; border-radius: 4px; }
+  .badge.alt { background: var(--bib); }
+  .prod h2 { font-size: 21px; font-weight: 700; }
+  .prix { margin: 4px 0 0; color: var(--bib-dark); font-size: 16px; }
+  .infos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--fog); }
+  .infos h2 { font-size: 18px; margin-bottom: 6px; }
+  .infos p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+  @media (max-width: 760px) { .infos { grid-template-columns: 1fr; } }
+</style>

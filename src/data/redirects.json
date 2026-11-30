@@ -11,9 +11,14 @@
  "/tcr-cycling-club-evenements/": "/trajets/",
  "/privacy-policy/": "/confidentialite/",
  "/boutique-en-ligne-du-magazine-tcr/": "/",
- "/panier/": "/",
+ "/panier/": "/boutique/",
  "/commande/": "/",
  "/mon-compte/": "/",
  "/commanditaires/": "/a-propos/",
- "/videos/": "/articles/"
+ "/videos/": "/articles/",
+ "/produit/chaussettes-tcr-bleu-turquoise-ml/": "/boutique/chaussettes-tcr-bleu-turquoise/",
+ "/produit/chaussettes-cyclistes-tcr-bleu-et-turquoise-one-size-fit-all/": "/boutique/chaussettes-tcr-bleu-turquoise/",
+ "/produit/chaussettes-cyclistes-tcr-rose-ml/": "/boutique/chaussettes-tcr-rose/",
+ "/produit/chaussettes-cyclistes-tcr-rose-one-size-fit-all/": "/boutique/chaussettes-tcr-rose/",
+ "/categorie-produit/chaussettes/": "/boutique/"
 }
