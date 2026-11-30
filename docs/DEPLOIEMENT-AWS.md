@@ -183,6 +183,20 @@ Par défaut, la base vient de la même redistribution gratuite que celle d'Umami
 
 Dans Keystatic, chaque trajet a maintenant **Régions ciblées** (choix multiples) et la case **Trajet par défaut de l'accueil**. Le visiteur voit le trajet le plus récent qui vise sa région précise (ex. Estrie), sinon sa grande zone (ex. Tout le Québec, Hors Québec), sinon le trajet par défaut. Le mot de bienvenue (première visite) et celui du visiteur qui revient se règlent dans **Accueil · Personnalisation**. Umami compte les événements `premiere-visite`, `visite-retour` et `accueil-region` (onglet *Events*).
 
+## 5 ter. Bloquer des pays
+
+Caddy refuse (403) les visiteurs des pays listés dans [`deploy/blocage-pays.caddy`](../deploy/blocage-pays.caddy), sur le site et sur Umami. Au départ, c'est toute l'Asie. Pour changer la liste, ouvre ce fichier sur GitHub, clique sur le crayon, ajoute ou retire des codes de pays (2 lettres, ex. `RU` Russie, `BR` Brésil) sur la ligne `deny_countries`, puis *Commit changes* sur `main`. Le déploiement recharge Caddy.
+
+Caddy utilise une image maison (`deploy/caddy/Dockerfile`, avec le module `caddy-maxmind-geolocation`) que Docker construit sur le serveur la première fois (1 à 2 minutes). Elle lit la même base GeoIP que l'accueil personnalisé. Pour vérifier :
+
+```bash
+cd /opt/tcr/deploy
+docker compose ps caddy geoip      # caddy « Up », geoip « healthy »
+docker compose logs --tail=20 caddy | grep -i -E "error|maxmind"
+```
+
+Pour mettre Caddy à jour plus tard : change la version dans `deploy/caddy/Dockerfile`, puis `docker compose build caddy && docker compose up -d caddy`.
+
 ## 6. Mailchimp
 
 - Audience > Settings > Audience name and defaults : récupère l'**Audience ID**, active **double opt-in** et ajoute l'adresse postale du club (exigée par la LCAP).
@@ -205,6 +219,7 @@ Dans Keystatic, chaque trajet a maintenant **Régions ciblées** (choix multiple
 | Keystatic : `Key on object value "…" is not allowed` | Champ du fichier absent du formulaire Keystatic | Ajouter le champ dans `keystatic.config.tsx` (corrigé pour tous les contenus migrés) |
 | Stats Umami vides | `UMAMI_WEBSITE_ID` absent au build, DNT ou bloqueur | Section 5 |
 | Heatmaps vides | Heatmaps pas activées dans Umami, échantillonnage trop bas, ou DNT | Section 5 bis |
+| Caddy « Restarting », log `maxmind` / `GeoLite2` | Base GeoIP absente ou illisible | `docker compose logs geoip`, attendre « base mise à jour », puis `docker compose up -d caddy`. En urgence : mettre un `#` devant les deux lignes `import blocage_pays` du Caddyfile |
 | L'accueil montre toujours le trajet par défaut | Base GeoIP pas encore téléchargée, ou aucun trajet ne vise ta région | `docker compose logs geoip`, puis `curl -s https://tcrcyclingclub.com/api/region/` (section 5 bis) |
 | Action GitHub : *deploy* rouge « Credentials could not be loaded » | Section 3 pas encore faite | Faire la section 3 ; en attendant, section 3 bis |
 

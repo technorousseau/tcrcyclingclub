@@ -1,0 +1,28 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PAYS BLOQUÉS — tcrcyclingclub.com et stats.tcrcyclingclub.com
+#
+# Les visiteurs de ces pays reçoivent une page « 403 Accès refusé » : rien
+# n'atteint le site ni Umami. Codes ISO à 2 lettres (CN = Chine, SG = Singapour…),
+# séparés par des espaces, tous sur la ligne « deny_countries ».
+#
+# Pour modifier : édite ce fichier sur GitHub (crayon ✏️ > Commit sur main).
+# Le déploiement auto (ou tcr-maj) recharge Caddy. Ne l'édite pas sur le
+# serveur : le prochain « git pull » refuserait de l'écraser.
+# Pour tout débloquer : mets un # devant la ligne « deny_countries ».
+#
+# Liste actuelle : toute l'Asie selon MaxMind (continent AS, Moyen-Orient et
+# Turquie compris). Les IP inconnues (réseaux privés, etc.) passent toujours.
+# ─────────────────────────────────────────────────────────────────────────────
+(blocage_pays) {
+	@pays_bloques {
+		not {
+			maxmind_geolocation {
+				db_path /geoip/GeoLite2-City.mmdb
+				deny_countries AE AF AM AZ BD BH BN BT CC CN GE HK ID IL IN IO IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TM TR TW UZ VN YE
+			}
+		}
+	}
+	respond @pays_bloques "Accès refusé." 403 {
+		close
+	}
+}
