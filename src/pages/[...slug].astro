@@ -12,10 +12,12 @@ export async function getStaticPaths() {
   const articles = (await getCollection('articles', (a) => !a.data.draft)).map((e) => ({ params: { slug: e.id }, props: { kind: 'article' as const, entry: e } }));
   const hebdos = (await getCollection('hebdos')).map((e) => ({ params: { slug: e.id }, props: { kind: 'hebdo' as const, entry: e } }));
   const pages = (await getCollection('pages')).map((e) => ({ params: { slug: e.id }, props: { kind: 'page' as const, entry: e } }));
-  return [...articles, ...hebdos, ...pages];
+  // Brouillons : aperçu privé à /apercu/<slug>/ (non listé, noindex, exclu du sitemap et de la recherche).
+  const brouillons = (await getCollection('articles', (a) => a.data.draft)).map((e) => ({ params: { slug: `apercu/${e.id}` }, props: { kind: 'article' as const, entry: e, apercu: true } }));
+  return [...articles, ...hebdos, ...pages, ...brouillons];
 }
 
-const { kind, entry } = Astro.props;
+const { kind, entry, apercu = false } = Astro.props as { kind: 'article' | 'hebdo' | 'page'; entry: any; apercu?: boolean };
 const { Content } = await render(entry);
 const d: any = entry.data;
 const url = `${SITE.url}/${entry.id}/`;
@@ -53,7 +55,8 @@ if (kind !== 'page') {
 const kicker = isArticle ? (d.trajet ? `Trajet · ${DISCIPLINES[d.trajet.discipline as keyof typeof DISCIPLINES]}` : CATEGORIES[d.category as keyof typeof CATEGORIES]) : kind === 'hebdo' ? `Hebdo TCR · N° ${d.numero}` : 'TCR Cycling Club';
 import Share from '../components/Share.astro';
 ---
-<Base title={d.title} description={d.description} image={d.cover} type={kind === 'page' ? 'website' : 'article'} jsonld={ld} published={d.date} modified={d.updated}>
+<Base title={d.title} description={d.description} image={d.cover} type={kind === 'page' ? 'website' : 'article'} jsonld={apercu ? [] : ld} published={d.date} modified={d.updated} noindex={apercu}>
+  {apercu && <p class="apercu mono">Brouillon · aperçu privé, non publié. Ne partage pas ce lien.</p>}
   <article>
     <header class={`hero ${d.cover ? 'has-img' : ''}`}>
       <div class="txt">
@@ -115,6 +118,7 @@ import Share from '../components/Share.astro';
 </Base>
 
 <style>
+  .apercu { margin: 0; padding: 10px 16px; background: var(--bib); color: #fff; text-align: center; font-size: 13px; }
   .hero { display: grid; grid-template-columns: 1fr; background: var(--pine); color: var(--snow); }
   .hero.has-img { grid-template-columns: 1.05fr 1fr; min-height: 420px; }
   .txt { padding: 48px max(20px, env(safe-area-inset-left, 0px)) 40px; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; max-width: 760px; justify-self: end; width: 100%; }

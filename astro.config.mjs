@@ -20,7 +20,7 @@ export default defineConfig({
     markdoc(),
     react(),
     keystatic(),
-    sitemap({ filter: (page) => !page.includes('/keystatic') && !page.includes('/api/') }),
+    sitemap({ filter: (page) => !page.includes('/keystatic') && !page.includes('/api/') && !page.includes('/apercu/') }),
   ],
   image: { domains: [] },
   build: { format: 'directory' },
