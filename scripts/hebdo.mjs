@@ -197,7 +197,8 @@ function courriel(numero) {
     })).join('\n'),
     citation: h.data.citation?.texte && blocs.citation ? remplir(blocs.citation, {
       ...commun,
-      citation: esc(h.data.citation.source ? `${h.data.citation.texte.trim()} — ${h.data.citation.source}` : h.data.citation.texte.trim()),
+      citation: esc(h.data.citation.texte.trim()),
+      citation_source: esc(h.data.citation.source ?? ''),
     }) : '',
     signature: remplir(blocs.signature ?? '', commun),
     pied: remplir(blocs.pied ?? '', commun),
