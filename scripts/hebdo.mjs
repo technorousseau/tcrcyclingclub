@@ -136,7 +136,7 @@ function versHtml(md) {
 function chargerGabarit() {
   const html = fs.readFileSync(GABARIT, 'utf8');
   const blocs = {};
-  const re = /<!-- BLOC:([\w-]+) -->([\s\S]*?)<!-- \/BLOC:\1 -->/g;
+  const re = /<!-- BLOC:([\w-]+)[^>]*?-->([\s\S]*?)<!-- \/BLOC:\1 -->/g;
   let m;
   while ((m = re.exec(html))) blocs[m[1]] = m[2];
   return { html, blocs };
@@ -159,54 +159,58 @@ function courriel(numero) {
 
   const { html, blocs } = chargerGabarit();
   if (!blocs.article) throw new Error(`Le gabarit ${GABARIT} n'a pas encore de blocs <!-- BLOC:article -->.`);
+  // Le courriel a déjà la date (en-tête) et « Merci, Bonsoir! » (signature) : on les retire du mot de la semaine.
+  const intro = h.body.trim()
+    .replace(/^\*Dimanche[^\n]*\*\s*/, '')
+    .replace(/\n*\**Merci, Bonsoir!\**\s*$/, '');
   const commun = {
-    sujet: esc(h.data.sujet ?? h.data.title),
-    preheader: esc(h.data.preheader ?? ''),
+    sujet_apercu: esc(h.data.preheader ?? ''),
     numero: String(h.data.numero),
     date: esc(enLettres(dimanche)),
-    url_hebdo: urlHebdo,
-    intro: versHtml(h.body),
+    hebdo_url: urlHebdo,
   };
   const nf = (n) => new Intl.NumberFormat('fr-CA').format(n);
+  const image = (a) => a.image ?? `${SITE}/img/logo-512.png`;
   const rendu = {
     entete: remplir(blocs.entete ?? '', commun),
-    intro: remplir(blocs.intro ?? '', commun),
+    intro: intro ? remplir(blocs.intro ?? '', { ...commun, intro_titre: esc(h.data.sujet ?? h.data.title), intro_html: versHtml(intro) }) : '',
     trajet: trajet && blocs.trajet ? remplir(blocs.trajet, {
       ...commun,
-      trajet_kicker: esc(`La sortie de la semaine · ${trajet.trajet.discipline}`),
+      trajet_type: esc(trajet.trajet.discipline),
       trajet_titre: esc(trajet.titre),
-      trajet_distance: trajet.trajet.distanceKm != null ? `${nf(trajet.trajet.distanceKm)} km` : '—',
-      trajet_denivele: trajet.trajet.denivele != null ? `${nf(trajet.trajet.denivele)} m` : '—',
-      trajet_region: esc(trajet.trajet.region || trajet.trajet.discipline),
-      trajet_image: trajet.image ?? `${SITE}/img/logo-512.png`,
-      trajet_image_alt: esc(trajet.imageAlt || trajet.titre),
-      trajet_texte: esc(trajet.description),
+      trajet_km: trajet.trajet.distanceKm != null ? nf(trajet.trajet.distanceKm) : '—',
+      trajet_dplus: trajet.trajet.denivele != null ? nf(trajet.trajet.denivele) : '—',
+      trajet_depart: esc(trajet.trajet.depart || trajet.trajet.region || '—'),
+      trajet_photo: image(trajet),
+      trajet_alt: esc(trajet.imageAlt || trajet.titre),
+      trajet_texte_html: versHtml(trajet.description),
       trajet_url: trajet.url,
     }) : '',
     article: autres.map((a) => remplir(blocs.article, {
       ...commun,
-      article_kicker: esc(`L'article · ${a.categorie}`),
-      article_titre: esc(a.titre),
-      article_texte: esc(a.description),
-      article_image: a.image ?? `${SITE}/img/logo-512.png`,
-      article_image_alt: esc(a.imageAlt),
       article_url: a.url,
+      article_photo: image(a),
+      article_alt: esc(a.imageAlt || a.titre),
+      article_categorie: esc(a.categorie),
+      article_titre: esc(a.titre),
+      article_description: esc(a.description),
     })).join('\n'),
     citation: h.data.citation?.texte && blocs.citation ? remplir(blocs.citation, {
       ...commun,
-      citation_texte: esc(h.data.citation.texte).replace(/\n/g, '<br>'),
-      citation_source: esc(h.data.citation.source ?? ''),
+      citation: esc(h.data.citation.source ? `${h.data.citation.texte.trim()} — ${h.data.citation.source}` : h.data.citation.texte.trim()),
     }) : '',
     signature: remplir(blocs.signature ?? '', commun),
     pied: remplir(blocs.pied ?? '', commun),
   };
   // Remplace chaque bloc du gabarit par son rendu (un bloc sans contenu cette semaine disparaît).
-  let out = html.replace(/<!-- BLOC:([\w-]+) -->[\s\S]*?<!-- \/BLOC:\1 -->/g, (_, nom) => (nom in rendu ? rendu[nom] : ''));
+  let out = html.replace(/<!-- BLOC:([\w-]+)[^>]*?-->[\s\S]*?<!-- \/BLOC:\1 -->/g, (_, nom) => (nom in rendu ? rendu[nom] : ''));
+  out = out.replace(/<!--(?!\[if)[\s\S]*?-->\n?/g, ''); // retire la doc du gabarit, garde les commentaires conditionnels Outlook
   out = remplir(out, commun);
-  out = out.replace(/<!--(?![\s\S]*?\[if)[\s\S]*?-->\n?/g, ''); // retire la doc du gabarit, garde les commentaires conditionnels Outlook
   fs.mkdirSync(SORTIE, { recursive: true });
   const fichier = `${SORTIE}/${h.id}.html`;
   fs.writeFileSync(fichier, out);
+  const restants = out.match(/\{\{\s*[\w.]+\s*\}\}/g);
+  if (restants) alertes.push(`Jetons non remplis : ${[...new Set(restants)].join(', ')}`);
   return { fichier, sujet: h.data.sujet, preheader: h.data.preheader, numero: h.data.numero, dimanche, alertes, html: out };
 }
 
