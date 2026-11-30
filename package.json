@@ -25,6 +25,7 @@
     "@keystatic/astro": "^6.0.0",
     "@keystatic/core": "^0.6.10",
     "astro": "^7.4.12",
+    "maxmind": "^5.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

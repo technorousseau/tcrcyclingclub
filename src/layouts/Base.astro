@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { SITE } from '../lib/site';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import MotAccueil from '../components/MotAccueil.astro';
 
 interface Props {
   title?: string;
@@ -60,6 +61,8 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
     {modified && <meta property="article:modified_time" content={modified.toISOString()} />}
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
     {umamiId && <script is:inline defer src="https://stats.tcrcyclingclub.com/script.js" data-website-id={umamiId} data-do-not-track="true" />}
+    {/* Heatmaps Umami (clics et défilement, aucun contenu saisi). S'active dans Umami > Paramètres du site. */}
+    {umamiId && <script is:inline defer src="https://stats.tcrcyclingclub.com/recorder.js" data-website-id={umamiId} />}
     <slot name="head" />
   </head>
   <body>
@@ -67,5 +70,6 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
     <Header />
     <main id="contenu" data-pagefind-body={noindex ? undefined : ''}><slot /></main>
     <Footer />
+    <MotAccueil />
   </body>
 </html>

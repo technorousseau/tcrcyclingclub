@@ -1,5 +1,6 @@
 import { config, collection, fields, singleton } from '@keystatic/core';
 import { block } from '@keystatic/core/content-components';
+import { REGIONS } from './src/lib/regions';
 
 // En local (npm run dev) : édition directe des fichiers.
 // En production : Keystatic écrit dans GitHub (chaque sauvegarde = un commit, qui déclenche le déploiement).
@@ -25,6 +26,27 @@ export default config({
   storage,
   ui: { brand: { name: 'TCR Cycling Club' } },
   singletons: {
+    accueil: singleton({
+      label: 'Accueil · Personnalisation',
+      path: 'src/data/accueil',
+      format: { data: 'json' },
+      schema: {
+        premiereVisite: fields.object({
+          actif: fields.checkbox({ label: 'Afficher un mot de bienvenue à la première visite', defaultValue: true }),
+          titre: fields.text({ label: 'Titre', defaultValue: 'Première fois dans le peloton?' }),
+          texte: fields.text({ label: 'Texte', multiline: true, defaultValue: "Bienvenue au TCR! Ici, on parle de trajets, de gravelle, de bouette pis de santé du cycliste, sans se prendre trop au sérieux. Pour pas manquer la sortie du dimanche, embarque dans l'infolettre." }),
+          bouton: fields.text({ label: 'Texte du bouton (vide = pas de bouton)', defaultValue: "Je m'abonne" }),
+          lien: fields.text({ label: 'Lien du bouton', defaultValue: '#infolettre' }),
+        }, { label: 'Première visite' }),
+        retour: fields.object({
+          actif: fields.checkbox({ label: 'Afficher un mot aux visiteurs qui reviennent (une fois par visite)', defaultValue: false }),
+          titre: fields.text({ label: 'Titre', defaultValue: 'Re-bonjour!' }),
+          texte: fields.text({ label: 'Texte', multiline: true, defaultValue: "Content de te revoir. Le trajet de la semaine t'attend, les jambes, elles, on sait pas." }),
+          bouton: fields.text({ label: 'Texte du bouton (vide = pas de bouton)', defaultValue: 'Voir les trajets' }),
+          lien: fields.text({ label: 'Lien du bouton', defaultValue: '/trajets/' }),
+        }, { label: 'Visiteur qui revient' }),
+      },
+    }),
     boutique: singleton({
       label: 'Boutique · Réglages',
       path: 'src/data/boutique',
@@ -73,12 +95,17 @@ export default config({
             gpx: fields.file({ label: 'Fichier GPX', directory: 'public/gpx', publicPath: '/gpx/' }),
             strava: fields.url({ label: 'Lien Strava' }),
             depart: fields.text({ label: 'Lieu de départ' }),
-            region: fields.text({ label: 'Région' }),
+            region: fields.text({ label: 'Région (texte affiché sur la fiche)' }),
+            regionsCiblees: fields.multiselect({
+              label: "Régions ciblées (accueil personnalisé)",
+              description: "Les visiteurs de ces régions voient ce trajet en vedette sur l'accueil. Laisse vide pour ne viser personne. Si aucun trajet ne vise la région du visiteur, il voit le trajet par défaut.",
+              options: Object.entries(REGIONS).map(([value, label]) => ({ value, label })),
+            }),
           }),
           false: fields.empty(),
         }),
         faq: fields.array(fields.object({ q: fields.text({ label: 'Question' }), r: fields.text({ label: 'Réponse', multiline: true }) }), { label: 'FAQ (SEO / GEO)', itemLabel: (p) => p.fields.q.value }),
-        featured: fields.checkbox({ label: "À la une sur l'accueil (trajet de la semaine)" }),
+        featured: fields.checkbox({ label: "Trajet par défaut de l'accueil (à la une)", description: "Montré à tout le monde, sauf aux visiteurs d'une région ciblée par un autre trajet. Coche un seul trajet." }),
         draft: fields.checkbox({ label: 'Brouillon (non publié)' }),
         content: contenu(),
       },

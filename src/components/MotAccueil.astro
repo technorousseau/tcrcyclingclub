@@ -1,0 +1,62 @@
+---
+// Mot de bienvenue (première visite) ou de retour, réglé dans Keystatic > Accueil · Personnalisation.
+// Aucun témoin : un simple marqueur « déjà venu » dans le stockage local du navigateur, jamais envoyé au serveur.
+import accueil from '../data/accueil.json';
+const msgs = [
+  { cle: 'premiere', ...accueil.premiereVisite },
+  { cle: 'retour', ...accueil.retour },
+].filter((m) => m.actif && m.titre);
+---
+{msgs.length > 0 && (
+  <div class="mot-accueil" data-mot-accueil>
+    {msgs.map((m) => (
+      <aside class="mot" data-mot={m.cle} aria-labelledby={`mot-${m.cle}`} hidden>
+        <button type="button" class="x" data-fermer aria-label="Fermer">×</button>
+        <p class="kicker">{m.cle === 'premiere' ? 'Bienvenue' : 'Te revoilà'}</p>
+        <h2 id={`mot-${m.cle}`}>{m.titre}</h2>
+        {m.texte && <p class="txt">{m.texte}</p>}
+        {m.bouton && m.lien && <a class="btn" href={m.lien} data-fermer data-umami-event={`mot-accueil-${m.cle}`}>{m.bouton}</a>}
+      </aside>
+    ))}
+  </div>
+)}
+
+<script>
+  import { suivre } from '../lib/suivi';
+  const boite = document.querySelector<HTMLElement>('[data-mot-accueil]');
+  const lire = (s: Storage | undefined, k: string) => { try { return s?.getItem(k); } catch { return null; } };
+  const ecrire = (s: Storage | undefined, k: string, v: string) => { try { s?.setItem(k, v); } catch { /* navigation privée */ } };
+  const local = (() => { try { return window.localStorage; } catch { return undefined; } })();
+  const session = (() => { try { return window.sessionStorage; } catch { return undefined; } })();
+
+  if (boite && !location.pathname.startsWith('/infolettre')) {
+    const dejaVenu = lire(local, 'tcr-deja-venu');
+    const montreCetteVisite = lire(session, 'tcr-mot-vu');
+    const cle = !dejaVenu ? 'premiere' : 'retour';
+    ecrire(local, 'tcr-deja-venu', '1');
+    const mot = boite.querySelector<HTMLElement>(`[data-mot="${cle}"]`);
+    // Rien si le navigateur refuse le stockage : sinon le message reviendrait à chaque page.
+    if (local && session && !montreCetteVisite) {
+      ecrire(session, 'tcr-mot-vu', '1');
+      if (mot) {
+        mot.hidden = false;
+        suivre(cle === 'premiere' ? 'premiere-visite' : 'visite-retour');
+        mot.querySelectorAll('[data-fermer]').forEach((b) => b.addEventListener('click', () => { mot.hidden = true; }));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') mot.hidden = true; });
+      }
+    }
+  }
+</script>
+
+<style>
+  .mot-accueil { position: fixed; z-index: 50; left: 16px; right: 16px; bottom: 16px; pointer-events: none; display: flex; }
+  .mot { pointer-events: auto; position: relative; width: 100%; max-width: 380px; background: var(--pine); color: var(--snow); border-radius: var(--radius); padding: 18px 20px 20px; box-shadow: 0 12px 32px rgba(20, 35, 28, .28); animation: monte .35s ease-out; }
+  .mot[hidden] { display: none; }
+  .mot .kicker { color: var(--peach); margin: 0 0 6px; }
+  .mot h2 { font-size: 22px; font-weight: 800; margin: 0 32px 8px 0; color: var(--snow); }
+  .mot .txt { margin: 0 0 14px; font-size: 15px; line-height: 1.5; opacity: .9; }
+  .mot .x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--snow); font-size: 24px; line-height: 1; cursor: pointer; }
+  .mot .x:hover { background: rgba(246, 248, 245, .12); }
+  @keyframes monte { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .mot { animation: none; } }
+</style>
