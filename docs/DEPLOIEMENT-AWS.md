@@ -86,6 +86,8 @@ Caddy obtient les certificats HTTPS tout seul dès que le DNS pointe sur le serv
 
 Tout se fait dans la console AWS, une seule fois.
 
+0. **Le serveur doit être géré par Systems Manager** (sinon le déploiement échoue avec `InvalidInstanceId: Instances not in a valid state`). EC2 > Instances > l'instance > **Actions > Security > Modify IAM role** : attache un rôle (ex. `tcr-ec2-ssm`, service *EC2*) qui contient la politique `AmazonSSMManagedInstanceCore`. Après 5 à 10 minutes, l'instance doit apparaître *Online* dans **Systems Manager > Fleet Manager**. Se connecter par *EC2 Instance Connect* ne suffit pas : ce n'est pas Systems Manager.
+
 1. **IAM > Identity providers > Add provider** : type *OpenID Connect*, URL `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
 2. **IAM > Roles > Create role** : *Web identity*, fournisseur ci-dessus, audience `sts.amazonaws.com`, organisation GitHub `technorousseau`, dépôt `tcrcyclingclub`, environnement `production`. Nomme-le `tcr-github-deploy`. Ajoute cette politique en ligne (remplace la région, le compte et l'ID d'instance) :
    ```json
