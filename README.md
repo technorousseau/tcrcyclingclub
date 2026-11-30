@@ -6,6 +6,8 @@ Site du TCR Cycling Club : trajets (GPX), articles (avec vidéos YouTube), portr
 
 ## Stack
 
+Vue d'ensemble, schéma et gestion au quotidien : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 - **Astro 7**, sortie statique + serveur Node pour `/keystatic` et `/api/abonnement/`
 - **Contenu** : fichiers Markdoc dans `src/content/` (articles, hebdos, pages), édités avec **Keystatic**
 - **Trajets** : fichiers GPX dans `public/gpx/` ; distance, D+, profil et tracé calculés au build (`src/lib/gpx.ts`)
