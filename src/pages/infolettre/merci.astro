@@ -1,7 +1,9 @@
 ---
-import Base from '../../layouts/Base.astro';
+import InfolettreEtat from '../../components/InfolettreEtat.astro';
 ---
-<Base title="Presque dans le peloton" description="Confirme ton inscription à l'infolettre du TCR Cycling Club." noindex>
-  <section class="wrap section"><p class="kicker">Infolettre</p><h1>Presque!</h1><p>Clique sur le lien de confirmation qu'on vient de t'envoyer. Pas de courriel? Regarde dans les indésirables ou l'onglet Promotions.</p><p><a class="btn" href="/">Retour à l'accueil</a></p></section>
-</Base>
-<style>h1 { font-size: 48px; margin: 8px 0 12px; }</style>
+<InfolettreEtat title="Presque dans le peloton" description="Confirme ton inscription à l'Hebdo TCR." kicker="Inscription · étape 1 de 2" cri="Presque!" devise="Il reste juste un clic.">
+  <p>On vient de t'envoyer un courriel avec un gros bouton orange <strong>«&nbsp;Oui, je veux l'Hebdo&nbsp;»</strong>. Clique dessus et c'est réglé : tu reçois l'Hebdo TCR chaque dimanche matin.</p>
+  <p>Pas de courriel d'ici cinq minutes? Regarde dans les indésirables ou l'onglet Promotions. S'il est là, déplace-le dans ta boîte de réception : ça aide les prochains à arriver à bon port.</p>
+  <a slot="actions" class="btn" href="/">Retour à l'accueil</a>
+  <a slot="actions" class="btn ghost" href="/hebdos/">Lire les anciens hebdos</a>
+</InfolettreEtat>

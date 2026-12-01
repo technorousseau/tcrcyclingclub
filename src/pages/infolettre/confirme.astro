@@ -1,0 +1,9 @@
+---
+import InfolettreEtat from '../../components/InfolettreEtat.astro';
+---
+<InfolettreEtat title="Bienvenue dans le peloton" description="Ton inscription à l'Hebdo TCR est confirmée." kicker="Inscription confirmée" cri="T'es dans le peloton." ton="dossard">
+  <p>C'est officiel : l'Hebdo TCR va débarquer dans ta boîte courriel chaque dimanche matin. Un trajet, des articles, zéro pourriel. Promis sur la tête de notre dérailleur.</p>
+  <p>En attendant le prochain numéro, va donc te chercher un trajet pour la fin de semaine.</p>
+  <a slot="actions" class="btn" href="/trajets/">Voir les trajets</a>
+  <a slot="actions" class="btn ghost" href="/articles/">Lire les articles</a>
+</InfolettreEtat>

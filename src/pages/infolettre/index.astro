@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import Newsletter from '../../components/Newsletter.astro';
+---
+<Base title="Hebdo TCR : l'infolettre du dimanche" description="Abonne-toi à l'Hebdo TCR : chaque dimanche matin, la sortie de la semaine avec son GPX et les nouveaux articles du TCR Cycling Club. Gratuit, désabonnement en un clic." sansInfolettre>
+  <section class="wrap section intro">
+    <p class="kicker">L'infolettre du club</p>
+    <h1>L'Hebdo TCR</h1>
+    <p class="lead">Chaque dimanche matin, avec ton café : la sortie de la semaine avec son GPX, les nouveaux articles et ce qui s'en vient au calendrier. Court, gratuit, sans pourriel.</p>
+  </section>
+  <div id="infolettre"><Newsletter source="page-infolettre" /></div>
+  <section class="wrap section">
+    <div class="grid-3 pts">
+      <div><p class="kicker">Ce que tu reçois</p><p>Un courriel par semaine, le dimanche. Un trajet testé par le club, les articles de la semaine, une citation pour la route.</p></div>
+      <div><p class="kicker">Ce qu'on garde</p><p>Ton courriel, la date et la preuve de ton inscription. C'est tout. Aucun traceur sur le site, rien de vendu à personne. <a href="/confidentialite/">Détails</a></p></div>
+      <div><p class="kicker">Pour débarquer</p><p>Un lien « Se désabonner » au bas de chaque hebdo. Un clic, c'est fini, pas de questions piège.</p></div>
+    </div>
+    <p class="arch"><a class="btn ghost" href="/hebdos/">Feuilleter les anciens hebdos</a></p>
+  </section>
+</Base>
+<style>
+  .intro { padding-bottom: 32px; }
+  h1 { font-size: clamp(40px, 6vw, 72px); font-weight: 800; margin: 6px 0 12px; }
+  .lead { font-size: 20px; color: var(--ink-soft); max-width: 60ch; margin: 0; }
+  .pts p:not(.kicker) { margin: 8px 0 0; }
+  .pts a { color: var(--pine); }
+  .arch { margin: 32px 0 0; }
+</style>

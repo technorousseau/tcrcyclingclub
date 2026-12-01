@@ -29,6 +29,15 @@ async function mailchimp({ email, source, ip }: Signup): Promise<Result> {
     return { ok: false, status: 502, message: "Oups, l'inscription n'a pas fonctionné. Réessaie dans un instant." };
   }
   const member = await res.json();
+  // Ancien abonné désabonné (ou importé « unsubscribed ») qui revient : PUT ne change pas son statut.
+  // On le remet en « pending » pour que Mailchimp renvoie le courriel de double confirmation.
+  if (member.status === 'unsubscribed') {
+    await fetch(base, {
+      method: 'PATCH',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'pending', ip_signup: ip, timestamp_signup: new Date().toISOString().slice(0, 19).replace('T', ' ') }),
+    }).then((r) => { if (!r.ok) console.error('[mailchimp] réabonnement', r.status); }).catch(() => {});
+  }
   await fetch(`${base}/tags`, {
     method: 'POST',
     headers: { Authorization: auth, 'Content-Type': 'application/json' },

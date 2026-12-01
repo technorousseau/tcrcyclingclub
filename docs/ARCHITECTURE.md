@@ -239,15 +239,16 @@ Il n'y a ni panier, ni inventaire, ni compte client : c'est toi l'inventaire.
 
 Avantages : aucun script Mailchimp sur le site (donc aucun traceur), la clé API reste sur le serveur, et le fournisseur est interchangeable : `NEWSLETTER_PROVIDER=listmonk` dans `.env` bascule vers Listmonk (auto-hébergeable) sans toucher au site.
 
-### 🚧 Mailchimp aux couleurs du site et parcours en français
+### Mailchimp aux couleurs du site et parcours en français
 
-*PR #27 (fil « Habiller Mailchimp aux couleurs du site »), pas encore fusionnée.*
+*PR #27. Réglages pas à pas : [`docs/INFOLETTRE-MAILCHIMP.md`](INFOLETTRE-MAILCHIMP.md).*
 
 - **Gabarit Hebdo** `email/infolettre-mailchimp.html` refait en blocs répétables (`<!-- BLOC:entete -->`, `intro`, `trajet`, `article`, `citation`, `signature`, `pied`) ; le pied est obligatoire (LCAP, Loi 25, RGPD : adresse, désabonnement).
 - **Courriel de bienvenue** `email/bienvenue.html`, envoyé par Mailchimp après la confirmation.
 - **Polices de l'infolettre** servies par le site depuis `public/fonts/courriel/` ; Caddy leur ajoute `Access-Control-Allow-Origin *` pour qu'Apple Mail et les webmails puissent les charger (les autres clients retombent sur Arial).
 - **Parcours d'abonnement en français, aux couleurs du club** : Mailchimp redirige vers nos pages au lieu des siennes. `/infolettre/` (page d'abonnement), `/infolettre/merci/` (étape 1 de 2 : va cliquer dans ton courriel), `/infolettre/confirme/`, `/infolettre/profil/`, `/infolettre/desabonne/`, `/infolettre/erreur/`. Elles partagent le composant `InfolettreEtat.astro`, sont `noindex`, et cachent le bloc « Reste dans le peloton » du pied quand il ferait doublon.
-- Les réglages à faire côté Mailchimp (URL de redirection, gabarits) seront dans le guide `docs/INFOLETTRE-MAILCHIMP.md` que ce fil prépare.
+- **Réabonnement** : un ancien abonné désabonné (ou importé *Unsubscribed*) qui se réinscrit repasse en *pending* et reçoit une nouvelle double confirmation.
+- Les réglages côté Mailchimp (traduction, couleurs, textes, redirections, suivi des ouvertures et clics désactivé) sont dans [`docs/INFOLETTRE-MAILCHIMP.md`](INFOLETTRE-MAILCHIMP.md).
 
 ### L'Hebdo TCR du dimanche (automatisé)
 

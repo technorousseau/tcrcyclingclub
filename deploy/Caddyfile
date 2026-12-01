@@ -24,6 +24,12 @@ tcrcyclingclub.com {
 	header @immutable Cache-Control "public, max-age=31536000, immutable"
 	@media path /uploads/* /gpx/* /img/*
 	header @media Cache-Control "public, max-age=604800"
+	# Polices de l'infolettre : lues par les clients courriel (Apple Mail, webmails)
+	@policesCourriel path /fonts/courriel/*
+	header @policesCourriel {
+		Access-Control-Allow-Origin *
+		Cache-Control "public, max-age=31536000"
+	}
 
 	reverse_proxy web:4321
 	log {

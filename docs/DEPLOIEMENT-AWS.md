@@ -277,6 +277,7 @@ Pour mettre Caddy à jour plus tard : change la version dans `deploy/caddy/Docke
 - Audience > Settings > Audience name and defaults : récupère l'**Audience ID**, active **double opt-in** et ajoute l'adresse postale du club (exigée par la LCAP).
 - Profile > Extras > API keys : crée une **nouvelle** clé (révoque l'ancienne, elle traînait en clair dans l'archive WordPress).
 - Ancienne liste (76 adresses, fichier privé `abonnes-newsletter-ancien-site.csv`, **jamais dans ce dépôt public**) : Audience > Add contacts > Import contacts > Upload a file. Colonne `email` → *Email Address* ; statut **Unsubscribed** (pas *Subscribed* : consentement de 2021-2022, Loi 25 / LCAP) ; tag `ancien-site`. Envoie ensuite à ce segment **une seule** campagne de réengagement (template `email/infolettre-mailchimp.html`) avec un lien vers le formulaire du site : ceux qui se réinscrivent passent par la double confirmation.
+- Traduction, couleurs, pages de retour et gabarits : [INFOLETTRE-MAILCHIMP.md](INFOLETTRE-MAILCHIMP.md).
 - L'ancienne liste Mailchimp du WordPress portait l'ID `23c724bcd0` : si ce compte existe encore, sa liste est probablement plus complète.
 
 ## 7. Dépannage

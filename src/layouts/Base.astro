@@ -14,8 +14,10 @@ interface Props {
   published?: Date;
   modified?: Date;
   noindex?: boolean;
+  /** Masque le bloc « Reste dans le peloton » du pied (pages qui ont déjà le formulaire). */
+  sansInfolettre?: boolean;
 }
-const { title, description = SITE.description, image, type = 'website', jsonld, published, modified, noindex } = Astro.props;
+const { title, description = SITE.description, image, type = 'website', jsonld, published, modified, noindex, sansInfolettre } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${SITE.motto}`;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
 const ogImage = new URL(image ?? '/img/logo-512.png', SITE.url).href;
@@ -69,7 +71,7 @@ const ld = [org, ...(jsonld ? (Array.isArray(jsonld) ? jsonld : [jsonld]) : [])]
     <a class="skip sr-only" href="#contenu">Aller au contenu</a>
     <Header />
     <main id="contenu" data-pagefind-body={noindex ? undefined : ''}><slot /></main>
-    <Footer />
+    <Footer sansInfolettre={sansInfolettre} />
     <MotAccueil />
   </body>
 </html>
