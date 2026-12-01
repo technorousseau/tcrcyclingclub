@@ -6,11 +6,10 @@
 
 Un site **Astro** presque entièrement statique, dont le contenu vit dans le dépôt GitHub (édité avec **Keystatic**), construit en image Docker par **GitHub Actions**, puis servi depuis **un seul serveur EC2 à Montréal** (ca-central-1) par **Caddy**, avec **Umami** pour les stats et un petit service **geoip** local pour la personnalisation et le blocage de pays. Aucun traceur tiers, aucun abonnement payant.
 
-> **État au 30 novembre 2026.** Tout ce qui est décrit ici est en ligne, sauf ce qui est marqué 🚧 :
-> - 🚧 **Hebdo automatisé** (section 7) : PR #25, pas encore fusionnée.
-> - 🚧 **Gabarit Mailchimp et parcours d'abonnement en français** (section 7) : branche `claude/project-thread-7sztjo`, PR pas encore ouverte.
+> **État au 1er décembre 2026.** Tout ce qui est décrit ici est en ligne, sauf ce qui est marqué 🚧 :
+> - 🚧 **Gabarit Mailchimp et parcours d'abonnement en français** (section 7) : PR #27, pas encore fusionnée.
 >
-> Une fois ces PR fusionnées, il suffit d'enlever les 🚧.
+> Une fois la PR #27 fusionnée, il suffit d'enlever les 🚧.
 
 ## Le schéma
 
@@ -27,7 +26,7 @@ flowchart LR
     Repo[("Dépôt<br/>technorousseau/tcrcyclingclub<br/>branche main")]
     GA["GitHub Actions<br/>« Construire et déployer »"]
     GHCR[("ghcr.io<br/>image du site")]
-    GAH["GitHub Actions 🚧<br/>« Hebdo · campagne<br/>Mailchimp en brouillon »"]
+    GAH["GitHub Actions<br/>« Hebdo · campagne<br/>Mailchimp en brouillon »"]
   end
 
   subgraph EC2["EC2 ca-central-1 · /opt/tcr/deploy · Docker Compose"]
@@ -84,7 +83,7 @@ Les flèches pleines sont automatiques ; les pointillés, c'est soit toi, soit l
 | Infra | `deploy/` | Docker Compose, Caddyfile, liste de pays, script GeoIP, `.env.example`. |
 | Build | `Dockerfile`, `.github/workflows/deploy.yml` | Image Node 22, puis déploiement par SSM. |
 | IA | `scripts/ai/`, `docs/GUIDE-ARTICLE.md` | Orthographe (seulement l'orthographe!) et SEO, à lancer à la main sur une branche. Rédaction par Keveun Tremblay (section 2 bis). |
-| Hebdo 🚧 | `scripts/hebdo.mjs`, `email/hebdos/`, `.github/workflows/hebdo-mailchimp.yml`, `docs/GUIDE-HEBDO.md` | Monte l'Hebdo du dimanche (page + courriel) et crée la campagne Mailchimp en brouillon (section 7). |
+| Hebdo | `scripts/hebdo.mjs`, `email/hebdos/`, `.github/workflows/hebdo-mailchimp.yml`, `docs/GUIDE-HEBDO.md` | Monte l'Hebdo du dimanche (page + courriel) et crée la campagne Mailchimp en brouillon (section 7). |
 
 ---
 
@@ -123,7 +122,7 @@ Ce que Keystatic gère :
 | Dans Keystatic | Fichiers | Sur le site |
 |---|---|---|
 | Articles et trajets | `src/content/articles/` | `/<slug>/`, `/articles/`, `/trajets/`, `/categorie/<cat>/` |
-| Hebdos TCR | `src/content/hebdos/` | `/hebdos/` et `/hebdo-tcr-noXX/`. 🚧 Avec la PR #25 : objet et aperçu du courriel, articles « au menu », citation, case Brouillon (section 7). |
+| Hebdos TCR | `src/content/hebdos/` | `/hebdos/` et `/hebdo-tcr-noXX/`. Champs : objet et aperçu du courriel, articles « au menu », citation, case Brouillon (section 7). |
 | Pages | `src/content/pages/` | `/a-propos/`, `/le-club/`, `/conditions-de-vente/` |
 | Calendrier · Événements | `src/content/evenements/` | `/calendrier/` |
 | Boutique · Produits | `src/content/produits/` | `/boutique/` |
@@ -242,7 +241,7 @@ Avantages : aucun script Mailchimp sur le site (donc aucun traceur), la clé API
 
 ### 🚧 Mailchimp aux couleurs du site et parcours en français
 
-*Sur la branche `claude/project-thread-7sztjo` (fil « Habiller Mailchimp aux couleurs du site »), pas encore fusionnée.*
+*PR #27 (fil « Habiller Mailchimp aux couleurs du site »), pas encore fusionnée.*
 
 - **Gabarit Hebdo** `email/infolettre-mailchimp.html` refait en blocs répétables (`<!-- BLOC:entete -->`, `intro`, `trajet`, `article`, `citation`, `signature`, `pied`) ; le pied est obligatoire (LCAP, Loi 25, RGPD : adresse, désabonnement).
 - **Courriel de bienvenue** `email/bienvenue.html`, envoyé par Mailchimp après la confirmation.
@@ -250,9 +249,9 @@ Avantages : aucun script Mailchimp sur le site (donc aucun traceur), la clé API
 - **Parcours d'abonnement en français, aux couleurs du club** : Mailchimp redirige vers nos pages au lieu des siennes. `/infolettre/` (page d'abonnement), `/infolettre/merci/` (étape 1 de 2 : va cliquer dans ton courriel), `/infolettre/confirme/`, `/infolettre/profil/`, `/infolettre/desabonne/`, `/infolettre/erreur/`. Elles partagent le composant `InfolettreEtat.astro`, sont `noindex`, et cachent le bloc « Reste dans le peloton » du pied quand il ferait doublon.
 - Les réglages à faire côté Mailchimp (URL de redirection, gabarits) seront dans le guide `docs/INFOLETTRE-MAILCHIMP.md` que ce fil prépare.
 
-### 🚧 L'Hebdo TCR du dimanche (automatisé)
+### L'Hebdo TCR du dimanche (automatisé)
 
-*PR #25, pas encore fusionnée. Mode d'emploi complet : `docs/GUIDE-HEBDO.md`.*
+*PR #25. Mode d'emploi complet : [`docs/GUIDE-HEBDO.md`](GUIDE-HEBDO.md).*
 
 L'Hebdo TCR, c'est une page sur le site (`/hebdo-tcr-noXX/`, dans la suite des 28 archives) **et** le même contenu en courriel. Tout part du dépôt :
 
@@ -264,7 +263,7 @@ L'Hebdo TCR, c'est une page sur le site (`/hebdo-tcr-noXX/`, dans la suite des 2
 **La routine proposée :** le vendredi matin, Keveun monte l'hebdo dans une PR (routine automatique) et liste les articles encore en brouillon. Tu relis et publies les articles, puis tu fusionnes. Le samedi, tu crées la campagne (action GitHub ou copier-coller), tu t'envoies un test et tu programmes l'envoi au dimanche 7 h. Le dimanche, tu décoches « Brouillon » sur l'hebdo.
 
 **Au quotidien.**
-- Écrire l'infolettre : avec la PR #25, c'est Keveun qui la prépare (voir plus haut). Sinon, Mailchimp > *Campaigns* > template TCR. Segmente par tag au besoin (`source:accueil`, `ancien-site`…).
+- Écrire l'infolettre : c'est Keveun qui la prépare (voir plus haut). Sinon, Mailchimp > *Campaigns* > template TCR. Segmente par tag au besoin (`source:accueil`, `ancien-site`…).
 - Avant d'envoyer : tous les articles du menu doivent être publiés, sinon les liens du courriel mènent à une 404.
 - Les abonnés et désabonnements se gèrent dans Mailchimp ; le site ne stocke **aucun** courriel.
 - Une inscription échoue? `docker compose logs --tail=20 web | grep -i mailchimp` sur le serveur.
@@ -319,8 +318,8 @@ La règle du projet : **aucun service tiers qui dépose un traceur sans consente
 | Bloquer ou débloquer un pays | GitHub > `deploy/blocage-pays.caddy` |
 | Ajouter une redirection | GitHub > `src/data/redirects.json` |
 | Voir les stats ou les heatmaps | https://stats.tcrcyclingclub.com |
-| Préparer l'Hebdo du dimanche 🚧 | Keveun le vendredi, ou `node scripts/hebdo.mjs squelette` ([guide](GUIDE-HEBDO.md)) |
-| Créer la campagne Mailchimp 🚧 | GitHub > Actions > « Hebdo · campagne Mailchimp en brouillon » > *Run workflow* |
+| Préparer l'Hebdo du dimanche | Keveun le vendredi, ou `node scripts/hebdo.mjs squelette` ([guide](GUIDE-HEBDO.md)) |
+| Créer la campagne Mailchimp | GitHub > Actions > « Hebdo · campagne Mailchimp en brouillon » > *Run workflow* |
 | Envoyer l'infolettre | Mailchimp > Campaigns (test, puis programmer au dimanche 7 h) |
 | Voir un déploiement | GitHub > Actions > « Construire et déployer » |
 | Changer un secret | Serveur : `/opt/tcr/deploy/.env`, puis `docker compose up -d --force-recreate web` |
