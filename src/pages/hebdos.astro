@@ -2,13 +2,13 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { fmtDate } from '../lib/site';
-const hebdos = (await getCollection('hebdos')).sort((a, b) => b.data.numero - a.data.numero);
+const hebdos = (await getCollection('hebdos', (h) => !h.data.draft)).sort((a, b) => b.data.numero - a.data.numero);
 ---
 <Base title="Hebdos TCR" description="Les archives de l'Hebdo TCR, l'infolettre du dimanche matin du TCR Cycling Club.">
   <section class="wrap section">
     <p class="kicker">Archives de l'infolettre</p>
     <h1 class="pt">Hebdos TCR</h1>
-    <p class="lead">Une petite lecture, un petit café. Les {hebdos.length} premiers numéros, tels que publiés en 2021.</p>
+    <p class="lead">Une petite lecture, un petit café. L'infolettre du dimanche matin : {hebdos.length} numéros, des premiers de 2021 au plus récent.</p>
     <ol class="list" reversed>
       {hebdos.map((h) => <li><a href={`/${h.id}/`}><span class="n mono">N° {h.data.numero}</span><span class="t">{h.data.title}</span><time class="mono">{fmtDate(h.data.date)}</time></a></li>)}
     </ol>

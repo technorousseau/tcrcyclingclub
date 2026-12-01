@@ -10,11 +10,12 @@ import { readGpx } from '../lib/gpx';
 
 export async function getStaticPaths() {
   const articles = (await getCollection('articles', (a) => !a.data.draft)).map((e) => ({ params: { slug: e.id }, props: { kind: 'article' as const, entry: e } }));
-  const hebdos = (await getCollection('hebdos')).map((e) => ({ params: { slug: e.id }, props: { kind: 'hebdo' as const, entry: e } }));
+  const hebdos = (await getCollection('hebdos', (h) => !h.data.draft)).map((e) => ({ params: { slug: e.id }, props: { kind: 'hebdo' as const, entry: e } }));
   const pages = (await getCollection('pages')).map((e) => ({ params: { slug: e.id }, props: { kind: 'page' as const, entry: e } }));
   // Brouillons : aperçu privé à /apercu/<slug>/ (non listé, noindex, exclu du sitemap et de la recherche).
   const brouillons = (await getCollection('articles', (a) => a.data.draft)).map((e) => ({ params: { slug: `apercu/${e.id}` }, props: { kind: 'article' as const, entry: e, apercu: true } }));
-  return [...articles, ...hebdos, ...pages, ...brouillons];
+  const hebdosBrouillons = (await getCollection('hebdos', (h) => h.data.draft)).map((e) => ({ params: { slug: `apercu/${e.id}` }, props: { kind: 'hebdo' as const, entry: e, apercu: true } }));
+  return [...articles, ...hebdos, ...pages, ...brouillons, ...hebdosBrouillons];
 }
 
 const { kind, entry, apercu = false } = Astro.props as { kind: 'article' | 'hebdo' | 'page'; entry: any; apercu?: boolean };
@@ -23,6 +24,10 @@ const d: any = entry.data;
 const url = `${SITE.url}/${entry.id}/`;
 const isArticle = kind === 'article';
 const stats = isArticle && d.trajet ? readGpx(d.trajet.gpx) : null;
+// Hebdo : les articles « au menu ». En aperçu, on montre aussi les brouillons pour relire l'ensemble.
+const menu = kind === 'hebdo' && d.articles?.length
+  ? (await getCollection('articles', (a) => d.articles.includes(a.id) && (apercu || !a.data.draft))).sort((a, b) => d.articles.indexOf(a.id) - d.articles.indexOf(b.id))
+  : [];
 const related = isArticle ? (await getArticles((a) => a.data.category === d.category && a.id !== entry.id)).slice(0, 3) : [];
 
 const ld: Record<string, unknown>[] = [];
@@ -102,6 +107,19 @@ import Share from '../components/Share.astro';
 
     <div class="wrap body">
       <div class="prose"><Content /></div>
+      {menu.length > 0 && (
+        <section class="menu" aria-labelledby="menu-t">
+          <h2 id="menu-t">Au menu cette semaine</h2>
+          <div class="grid-3">{menu.map((a) => <ArticleCard a={a} />)}</div>
+        </section>
+      )}
+      {d.citation && (
+        <figure class="citation">
+          <p class="mono">La citation « Merci, Bonsoir! » de la semaine</p>
+          <blockquote>{d.citation.texte}</blockquote>
+          {d.citation.source && <figcaption>{d.citation.source}</figcaption>}
+        </figure>
+      )}
       {d.faq?.length > 0 && (
         <section class="prose faq"><h2>Questions fréquentes</h2>{d.faq.map((f: any) => <details><summary>{f.q}</summary><p>{f.r}</p></details>)}</section>
       )}
@@ -138,6 +156,12 @@ import Share from '../components/Share.astro';
   .box ul { margin: 0 0 16px; padding-left: 18px; }
   .acts { display: flex; gap: 10px; flex-wrap: wrap; }
   .body { padding-block: 40px 24px; }
+  .menu { margin: 36px 0 8px; }
+  .menu h2 { font-size: 26px; margin-bottom: 18px; }
+  .citation { margin: 36px 0 8px; padding: 26px 24px; background: var(--pine); color: var(--snow); border-radius: var(--radius); }
+  .citation p { margin: 0 0 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--peach); }
+  .citation blockquote { margin: 0; font: italic 22px/1.35 var(--f-quote); white-space: pre-line; }
+  .citation figcaption { margin-top: 10px; font-size: 14px; opacity: .8; }
   .faq details { border-top: 1px solid var(--fog); padding: 12px 0; }
   .faq summary { font-weight: 600; cursor: pointer; }
   @media (max-width: 860px) {
