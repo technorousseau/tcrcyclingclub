@@ -43,3 +43,18 @@ stats.tcrcyclingclub.com {
 	import blocage_pays
 	reverse_proxy umami:3000
 }
+
+# Feuilles de temps (dépôt technorousseau/timesheet). Pas de blocage de pays : accès en voyage.
+# Tant que le conteneur ne roule pas, ce nom répond 502 ; le reste du serveur n'est pas touché.
+timesheet.technorousseau.com {
+	encode zstd gzip
+	request_body {
+		max_size 20MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy timesheet:4321
+}

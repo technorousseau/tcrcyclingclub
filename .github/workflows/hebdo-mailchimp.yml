@@ -1,0 +1,33 @@
+name: Hebdo · campagne Mailchimp en brouillon
+
+# Lancement manuel seulement (Actions → « Hebdo · campagne Mailchimp en brouillon » → Run workflow).
+# Crée la campagne en BROUILLON dans Mailchimp à partir de l'hebdo du dépôt. N'envoie jamais rien :
+# l'envoi (ou la programmation au dimanche matin) se fait dans Mailchimp, après relecture.
+on:
+  workflow_dispatch:
+    inputs:
+      numero:
+        description: "Numéro de l'hebdo (ex. 29)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  brouillon:
+    runs-on: ubuntu-24.04
+    environment: mailchimp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Créer la campagne en brouillon
+        env:
+          MAILCHIMP_API_KEY: ${{ secrets.MAILCHIMP_API_KEY }}
+          MAILCHIMP_AUDIENCE_ID: ${{ secrets.MAILCHIMP_AUDIENCE_ID }}
+          MAILCHIMP_REPLY_TO: ${{ secrets.MAILCHIMP_REPLY_TO }}
+          NUMERO: ${{ inputs.numero }}
+        run: node scripts/hebdo.mjs mailchimp "$NUMERO" | tee -a "$GITHUB_STEP_SUMMARY"

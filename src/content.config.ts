@@ -57,6 +57,17 @@ const hebdos = defineCollection({
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),
     numero: z.number(),
+    // Champs des nouveaux hebdos (2026+). Les 28 archives de 2021 ne les ont pas.
+    draft: z.boolean().default(false),
+    cover: z.string().optional().nullable().transform((v) => v || undefined),
+    coverAlt: z.string().optional(),
+    sujet: z.string().optional(),
+    preheader: z.string().optional(),
+    articles: z.array(z.string()).default([]),
+    citation: z.preprocess(
+      (v: any) => (v && typeof v === 'object' && !v.texte ? undefined : v),
+      z.object({ texte: z.string(), source: z.string().optional() }).optional(),
+    ),
   }),
 });
 

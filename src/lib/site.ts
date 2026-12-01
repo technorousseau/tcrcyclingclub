@@ -23,7 +23,8 @@ export async function getArticles(filter?: (a: Article) => boolean) {
 }
 
 export const fmtDate = (d: Date) =>
-  new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Toronto' }).format(d);
+  // Les dates du contenu sont des jours (AAAA-MM-JJ, lus à minuit UTC) : on les formate en UTC pour ne pas reculer d'un jour à Toronto.
+  new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
 
 export const readingMinutes = (body = '') => Math.max(1, Math.round(body.split(/\s+/).length / 220));
 

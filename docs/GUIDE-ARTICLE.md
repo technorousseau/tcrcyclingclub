@@ -76,7 +76,7 @@ Keystatic : `https://tcrcyclingclub.com/keystatic` → **Articles et trajets** �
 2. [ ] **Relis sur ton téléphone.** L'image principale est bien cadrée? Les puces se lisent bien?
 3. [ ] **Ajuste la date de publication** au jour même.
 4. [ ] **Décoche « Brouillon »** et enregistre. L'article passe à `https://tcrcyclingclub.com/<adresse>/`, entre dans les listes, la recherche, le RSS, le sitemap et `llms.txt`.
-5. [ ] **Le dimanche suivant : l'infolettre.** Un trajet + un article. Dans Mailchimp : *Campaigns* → template TCR → l'image principale, le titre, la description et le lien de l'article.
+5. [ ] **Le dimanche suivant : l'Hebdo TCR.** Keveun le prépare le vendredi avec les articles de la semaine (page + courriel Mailchimp) : voir [GUIDE-HEBDO.md](GUIDE-HEBDO.md).
 6. [ ] **Partage** sur les réseaux du club (le bouton de partage de l'article prend l'image principale et la description).
 
 ---

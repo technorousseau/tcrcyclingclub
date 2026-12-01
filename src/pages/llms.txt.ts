@@ -7,7 +7,7 @@ import { readGpx } from '../lib/gpx';
 // llms.txt : un index clair et factuel du site pour les moteurs de réponse IA (GEO).
 export async function GET(_: APIContext) {
   const arts = await getArticles();
-  const hebdos = await getCollection('hebdos');
+  const hebdos = await getCollection('hebdos', (h) => !h.data.draft);
   const lines = [
     `# ${SITE.name}`,
     '',
@@ -26,7 +26,7 @@ export async function GET(_: APIContext) {
       '',
     ]),
     '## Optional',
-    `- [Archives de l'Hebdo TCR](${SITE.url}/hebdos/): ${hebdos.length} numéros de l'infolettre (2021)`,
+    `- [Archives de l'Hebdo TCR](${SITE.url}/hebdos/): ${hebdos.length} numéros de l'infolettre du dimanche`,
     `- [Flux RSS](${SITE.url}/rss.xml)`,
     `- [Politique de confidentialité](${SITE.url}/confidentialite/)`,
   ];
