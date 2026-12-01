@@ -298,3 +298,48 @@ Pour mettre Caddy à jour plus tard : change la version dans `deploy/caddy/Docke
 | L'accueil montre toujours le trajet par défaut | Base GeoIP pas encore téléchargée, ou aucun trajet ne vise ta région | `docker compose logs geoip`, puis `curl -s https://tcrcyclingclub.com/api/region/` (section 5 bis) |
 | Action GitHub : *deploy* rouge « Credentials could not be loaded » | Section 3 pas encore faite | Faire la section 3 ; en attendant, section 3 bis |
 
+
+## 8. Feuilles de temps (timesheet.technorousseau.com)
+
+Le même serveur héberge l'app de feuilles de temps de TechnoRousseau Inc. (dépôt privé `technorousseau/timesheet`,
+qui a son propre guide : `docs/DEPLOIEMENT.md`). Ici, seulement ce qui touche le serveur :
+
+- `deploy/docker-compose.yml` : service `timesheet` (profil `timesheet`, limite de 256 Mo de RAM, volume `timesheet_data`).
+- `deploy/Caddyfile` : bloc `timesheet.technorousseau.com`.
+- Le service ne démarre que si `/opt/tcr/deploy/.env` contient `COMPOSE_PROFILES=timesheet`. Sans cette ligne,
+  rien ne change pour le TCR.
+
+**Activer, dans l'ordre :**
+
+1. DNS chez GoDaddy : enregistrement A `timesheet` → `15.223.159.210` (avant, sinon Caddy échoue à obtenir le certificat).
+2. Image : la première fusion sur `main` du dépôt `timesheet` publie `ghcr.io/technorousseau/timesheet`. Si elle est
+   privée : `docker login ghcr.io -u technorousseau` sur le serveur (jeton *classic* `read:packages`).
+3. Sur le serveur :
+   ```bash
+   sudo -iu ubuntu && cd /opt/tcr && git pull && cd deploy
+   echo 'COMPOSE_PROFILES=timesheet' >> .env
+   docker compose pull timesheet && docker compose up -d timesheet
+   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+   docker compose exec -it timesheet node scripts/create-user.ts
+   ```
+4. Vérifier la mémoire après quelques jours : `free -m` et `docker stats --no-stream` (le t3.small a 2 Go).
+
+**Copie hors serveur (S3), obligatoire avant de fermer Harvest.** Quelques cents par mois.
+
+1. S3 > *Créer un compartiment* en `ca-central-1`, ex. `technorousseau-copies` : accès public bloqué, **gestion des
+   versions** activée, chiffrement SSE-S3. Règle de cycle de vie : supprimer les versions après 400 jours si tu veux.
+2. IAM > rôle de l'instance (`tcr-ec2-ssm`) > *Ajouter une politique en ligne* :
+   ```json
+   { "Version": "2012-10-17", "Statement": [
+     { "Effect": "Allow", "Action": "s3:PutObject", "Resource": "arn:aws:s3:::technorousseau-copies/timesheet/*" } ] }
+   ```
+   (écriture seulement : le serveur ne peut ni lire ni effacer les copies.)
+3. Sur le serveur : `sudo snap install aws-cli --classic`, puis tester
+   `TIMESHEET_S3_BUCKET=technorousseau-copies /opt/tcr/deploy/timesheet-copie-s3.sh`.
+4. Planifier chaque nuit (`crontab -e` de l'utilisateur `ubuntu`) :
+   ```
+   15 7 * * * TIMESHEET_S3_BUCKET=technorousseau-copies /opt/tcr/deploy/timesheet-copie-s3.sh >> /home/ubuntu/timesheet-copie.log 2>&1
+   ```
+
+**Restaurer** : télécharger la copie depuis la console S3, `docker compose stop timesheet`,
+`docker compose cp timesheet.db timesheet:/data/timesheet.db`, `docker compose start timesheet`.

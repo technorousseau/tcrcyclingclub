@@ -57,6 +57,16 @@ services:
       DISABLE_TELEMETRY: 1
     depends_on: [umami-db]
 
+  # Feuilles de temps de TechnoRousseau Inc. (dépôt technorousseau/timesheet), timesheet.technorousseau.com.
+  # Inactif tant que COMPOSE_PROFILES=timesheet n'est pas dans .env : le déploiement du TCR n'en dépend pas.
+  timesheet:
+    image: ghcr.io/technorousseau/timesheet:latest
+    profiles: [timesheet]
+    restart: unless-stopped
+    mem_limit: 256m
+    volumes: [timesheet_data:/data]
+    expose: ["4321"]
+
   umami-db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -71,3 +81,4 @@ volumes:
   caddy_data:
   caddy_config:
   umami_db:
+  timesheet_data:
